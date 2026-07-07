@@ -4,20 +4,20 @@
     "slug": "moneyland",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/moneylandlogo.png",
+    "icon": "./assets/images/moneylandLogo.png",
     "scheme": "moneylandapp",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/images/moneylandLogo.png"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/images/moneylandLogo.png",
-        "backgroundImage": "./assets/images/moneylandLogo.png",
-        "monochromeImage": "./assets/images/moneylandLogo.png"
+        "backgroundColor": "#1A6B2F",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.whiteduke44072.moneyland"
     },
     "web": {
       "output": "static",
@@ -28,16 +28,23 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "backgroundColor": "#FFFFFF",
+          "image": "./assets/images/moneylandLogo.png",
+          "imageWidth": 200
         }
       ],
-      "expo-dev-client"
+      "expo-dev-client",
+      "@react-native-community/datetimepicker"
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "716c351b-cec3-46b6-9f7e-d36a0a0e87c0"
+      }
     }
   }
 }

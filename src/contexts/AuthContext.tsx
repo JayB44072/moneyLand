@@ -36,15 +36,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
-  const connecter = useCallback(async (telephone: string, motDePasse: string) => {
-    // Mock : délai 800ms puis connexion réussie si mot de passe >= 6 chars
+  const connecter = useCallback(async (identifiant: string, motDePasse: string) => {
     await new Promise(r => setTimeout(r, 800));
     if (motDePasse.length < 6) {
       throw new Error('Mot de passe trop court (minimum 6 caractères)');
     }
-    const user: Utilisateur = {
-      ...UTILISATEUR_MOCK,
-      telephone,
+    // Réutilise les données déjà enregistrées (inscription) si elles existent
+    const json = await AsyncStorage.getItem(CLE_SESSION);
+    const userExistant: Utilisateur | null = json ? JSON.parse(json) : null;
+    const user: Utilisateur = userExistant ?? {
+      id: `usr-${Date.now()}`,
+      prenom: '',
+      nom: '',
+      telephone: identifiant,
+      email: identifiant.includes('@') ? identifiant : undefined,
+      numeroMembre: `ML-2026-${Math.floor(Math.random() * 9000) + 1000}`,
+      typeCompte: 'Usager',
+      soldeTotal: 0,
     };
     await AsyncStorage.setItem(CLE_SESSION, JSON.stringify(user));
     setUtilisateur(user);

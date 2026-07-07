@@ -17,14 +17,14 @@ import { useAuth } from '../../contexts/AuthContext';
 import CarteSolde from '../../components/CarteSolde';
 import CarteTransaction from '../../components/CarteTransaction';
 import { formatMonnaie } from '../../utils/formatMonnaie';
-import { obtenirComptes, obtenirTransactions } from '../../services/serviceComptes';
+import { obtenirComptes, obtenirTransactions, calculerSoldeTotal } from '../../services/serviceComptes';
 import type { Compte, Transaction } from '../../types';
 
 const { width } = Dimensions.get('window');
 
 const ACTIONS_RAPIDES = [
   { id: 'depot', icone: 'arrow-down-circle-outline', label: 'Dépôt', route: '/depot-mobile-money', couleur: '#E8F5E9', couleurIcone: '#2E7D32' },
-  { id: 'retrait', icone: 'arrow-up-circle-outline', label: 'Retrait', route: null, couleur: '#E3F2FD', couleurIcone: '#1565C0' },
+  { id: 'retrait', icone: 'arrow-up-circle-outline', label: 'Retrait', route: '/retrait-mobile-money', couleur: '#E3F2FD', couleurIcone: '#1565C0' },
   { id: 'transfert', icone: 'swap-horizontal-outline', label: 'Transfert', route: '/transfert', couleur: '#FFF3E0', couleurIcone: '#E65100' },
   { id: 'payer', icone: 'qr-code-outline', label: 'Payer', route: null, couleur: '#F3E5F5', couleurIcone: '#6A1B9A' },
 ] as const;
@@ -42,10 +42,12 @@ export default function EcranTableauBord() {
   const [comptes, setComptes] = useState<Compte[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [soldeVisible, setSoldeVisible] = useState(true);
+  const [soldeTotal, setSoldeTotal] = useState(0);
 
   useEffect(() => {
     obtenirComptes().then(setComptes);
     obtenirTransactions(5).then(setTransactions);
+    calculerSoldeTotal().then(setSoldeTotal);
   }, []);
 
   return (
@@ -54,8 +56,7 @@ export default function EcranTableauBord() {
       <LinearGradient colors={DegradeVertClair} style={styles.header}>
         <View style={styles.headerRangee}>
           <View>
-            <Text style={styles.bonjour}>Bonjour {utilisateur?.prenom} 👋</Text>
-            <Text style={styles.membre}>N° {utilisateur?.numeroMembre}</Text>
+            <Text style={styles.bonjour}>{utilisateur?.prenom} {utilisateur?.nom}</Text>
           </View>
           <TouchableOpacity onPress={() => router.push('/notifications')} style={styles.cloche}>
             <Ionicons name="notifications-outline" size={24} color={Couleurs.blanc} />
@@ -70,7 +71,7 @@ export default function EcranTableauBord() {
           <Text style={styles.soldeTotalLabel}>Solde total</Text>
           <View style={styles.soldeTotalRangee}>
             <Text style={styles.soldeTotal}>
-              {soldeVisible ? formatMonnaie(utilisateur?.soldeTotal ?? 0) : '••• ••• FCFA'}
+              {soldeVisible ? formatMonnaie(soldeTotal) : '••• ••• FCFA'}
             </Text>
             <TouchableOpacity onPress={() => setSoldeVisible(v => !v)} style={styles.oeil}>
               <Ionicons name={soldeVisible ? 'eye-outline' : 'eye-off-outline'} size={20} color="rgba(255,255,255,0.8)" />
@@ -79,7 +80,7 @@ export default function EcranTableauBord() {
         </View>
       </LinearGradient>
 
-      <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 90 }}>
         {/* Actions rapides */}
         <View style={styles.section}>
           <Text style={styles.titreSec}>Actions rapides</Text>
@@ -98,14 +99,20 @@ export default function EcranTableauBord() {
         </View>
 
         {/* Carousel comptes */}
-        {comptes.length > 0 && (
-          <View style={styles.section}>
-            <View style={styles.secHeader}>
-              <Text style={styles.titreSec}>Mes comptes</Text>
-              <TouchableOpacity onPress={() => router.push('/(tabs)/comptes')}>
-                <Text style={styles.voirTout}>Voir tout</Text>
-              </TouchableOpacity>
-            </View>
+        <View style={styles.section}>
+          <View style={styles.secHeader}>
+            <Text style={styles.titreSec}>Mes comptes</Text>
+            <TouchableOpacity onPress={() => router.push('/(tabs)/comptes')}>
+              <Text style={styles.voirTout}>Voir tout</Text>
+            </TouchableOpacity>
+          </View>
+          {comptes.length === 0 ? (
+            <TouchableOpacity style={styles.etatVide} onPress={() => router.push('/ouverture-compte')} activeOpacity={0.8}>
+              <Ionicons name="add-circle-outline" size={36} color={Couleurs.primaire} />
+              <Text style={styles.etatVideTitre}>Aucun compte</Text>
+              <Text style={styles.etatVideDesc}>Appuyez pour ouvrir votre premier compte</Text>
+            </TouchableOpacity>
+          ) : (
             <FlatList
               data={comptes}
               keyExtractor={c => c.id}
@@ -120,20 +127,28 @@ export default function EcranTableauBord() {
               )}
               contentContainerStyle={{ paddingRight: 20 }}
             />
-          </View>
-        )}
+          )}
+        </View>
 
         {/* Transactions récentes */}
         <View style={styles.section}>
           <View style={styles.secHeader}>
             <Text style={styles.titreSec}>Transactions récentes</Text>
-            <TouchableOpacity onPress={() => router.push('/historique-transferts')}>
-              <Text style={styles.voirTout}>Voir tout</Text>
-            </TouchableOpacity>
+            {transactions.length > 0 && (
+              <TouchableOpacity onPress={() => router.push('/historique-transferts')}>
+                <Text style={styles.voirTout}>Voir tout</Text>
+              </TouchableOpacity>
+            )}
           </View>
-          {transactions.map(t => (
-            <CarteTransaction key={t.id} transaction={t} />
-          ))}
+          {transactions.length === 0 ? (
+            <View style={styles.etatVide}>
+              <Ionicons name="receipt-outline" size={36} color="#CCCCCC" />
+              <Text style={styles.etatVideTitre}>Aucune transaction</Text>
+              <Text style={styles.etatVideDesc}>Vos opérations apparaîtront ici</Text>
+            </View>
+          ) : (
+            transactions.map(t => <CarteTransaction key={t.id} transaction={t} />)
+          )}
         </View>
 
         {/* Services */}
@@ -283,6 +298,26 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     color: Couleurs.texte,
+    textAlign: 'center',
+  },
+  etatVide: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 28,
+    alignItems: 'center',
+    borderWidth: 1.5,
+    borderColor: '#EEEEEE',
+    borderStyle: 'dashed',
+    gap: 8,
+  },
+  etatVideTitre: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#444',
+  },
+  etatVideDesc: {
+    fontSize: 12,
+    color: '#999',
     textAlign: 'center',
   },
 });
