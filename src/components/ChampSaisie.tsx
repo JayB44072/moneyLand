@@ -56,7 +56,6 @@ export default function ChampSaisie({
           placeholderTextColor="#CCCCCC"
           underlineColorAndroid="transparent"
           {...rest}
-          secureTextEntry={masque}
           cursorColor={Couleurs.primaire}
           selectionColor={Couleurs.primaire}
           style={styles.input}

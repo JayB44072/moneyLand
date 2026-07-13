@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
 import { Couleurs } from '../constants/couleurs';
 import EnTete from '../components/EnTete';
 import BadgeStatut from '../components/BadgeStatut';
@@ -8,13 +9,16 @@ import { obtenirCredits } from '../services/serviceCredits';
 import type { Credit } from '../types';
 
 export default function EcranSuiviCredit() {
+  const { creditId } = useLocalSearchParams<{ creditId?: string }>();
   const [credits, setCredits] = useState<Credit[]>([]);
 
   useEffect(() => {
     obtenirCredits().then(setCredits);
   }, []);
 
-  const creditActif = credits.find(c => c.statut === 'actif');
+  const creditActif = creditId
+    ? (credits.find(c => c.id === creditId) ?? credits.find(c => c.statut === 'actif'))
+    : credits.find(c => c.statut === 'actif');
 
   return (
     <View style={styles.conteneur}>

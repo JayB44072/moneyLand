@@ -1,13 +1,13 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { verifierPIN } from './serviceSecurite';
 import type { Transaction } from '../types';
-import { TRANSACTIONS_MOCK } from './mockData';
 
 export async function obtenirHistoriqueTransferts(): Promise<Transaction[]> {
-  await new Promise(r => setTimeout(r, 300));
-  return TRANSACTIONS_MOCK;
+  const json = await AsyncStorage.getItem('@ml_transactions');
+  return json ? JSON.parse(json) : [];
 }
 
 export async function validerPIN(pin: string): Promise<boolean> {
-  await new Promise(r => setTimeout(r, 500));
-  // Mock : tout PIN de 6 chiffres est valide
-  return pin.length === 6;
+  await new Promise(r => setTimeout(r, 400));
+  return verifierPIN(pin);
 }

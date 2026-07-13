@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Compte, Transaction } from '../types';
+import { envoyerNotifLocale } from './serviceNotifications';
 
 const CLE_COMPTES      = '@ml_comptes';
 const CLE_TRANSACTIONS = '@ml_transactions';
@@ -64,6 +65,13 @@ async function ajouterTransaction(t: Omit<Transaction, 'id' | 'date' | 'statut' 
 
 /* ── Opérations ───────────────────────────────────────────── */
 
+async function ajouterNotification(notif: { titre: string; message: string; icone: string; couleur: string }) {
+  const json = await AsyncStorage.getItem('@ml_notifs');
+  const notifs = json ? JSON.parse(json) : [];
+  const nouvelle = { id: `notif-${Date.now()}`, ...notif, date: new Date().toISOString(), lu: false };
+  await AsyncStorage.setItem('@ml_notifs', JSON.stringify([nouvelle, ...notifs]));
+}
+
 export async function effectuerDepot(params: {
   compteId: string;
   montant: number;
@@ -78,7 +86,18 @@ export async function effectuerDepot(params: {
     sens: 'entrant',
     compteId: params.compteId,
   });
-  return { succes: true, reference: t.reference };
+  await ajouterNotification({
+    titre: 'Dépôt reçu',
+    message: `Votre dépôt de ${params.montant.toLocaleString('fr-FR')} FCFA via ${params.operateur} a été crédité. Réf: ${t.reference ?? ''}`,
+    icone: 'arrow-down-circle-outline',
+    couleur: '#2E7D32',
+  });
+  await envoyerNotifLocale({
+    titre: 'Dépôt reçu ✅',
+    message: `+${params.montant.toLocaleString('fr-FR')} FCFA via ${params.operateur}`,
+    canal: 'transactions',
+  });
+  return { succes: true, reference: t.reference ?? '' };
 }
 
 export async function effectuerTransfert(params: {
@@ -95,7 +114,18 @@ export async function effectuerTransfert(params: {
     sens: 'sortant',
     compteId: params.compteId,
   });
-  return { succes: true, reference: t.reference };
+  await ajouterNotification({
+    titre: 'Transfert effectué',
+    message: `${params.montant.toLocaleString('fr-FR')} FCFA transféré à ${params.destinataire}. Réf: ${t.reference ?? ''}`,
+    icone: 'swap-horizontal-outline',
+    couleur: '#FF6F00',
+  });
+  await envoyerNotifLocale({
+    titre: 'Transfert effectué',
+    message: `-${params.montant.toLocaleString('fr-FR')} FCFA → ${params.destinataire}`,
+    canal: 'transactions',
+  });
+  return { succes: true, reference: t.reference ?? '' };
 }
 
 export async function effectuerDepotMobileMoney(params: {

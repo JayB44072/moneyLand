@@ -1,23 +1,51 @@
 {
   "expo": {
-    "name": "moneyland",
+    "name": "Moneyland Finances",
     "slug": "moneyland",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/moneylandLogo.png",
     "scheme": "moneylandapp",
     "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
     "ios": {
-      "icon": "./assets/images/moneylandLogo.png"
+      "icon": "./assets/images/moneylandLogo.png",
+      "bundleIdentifier": "com.whiteduke44072.moneyland",
+      "infoPlist": {
+        "NSFaceIDUsageDescription": "Moneyland Finances utilise Face ID pour sécuriser l'accès à votre compte.",
+        "NSCameraUsageDescription": "Moneyland a besoin de la caméra pour scanner vos documents.",
+        "NSLocationWhenInUseUsageDescription": "Moneyland a besoin de votre position pour définir votre localisation.",
+        "NSMicrophoneUsageDescription": "Moneyland peut avoir besoin du microphone lors de la vérification vocale."
+      }
     },
     "android": {
+      "icon": "./assets/images/moneylandLogo.png",
       "adaptiveIcon": {
-        "backgroundColor": "#1A6B2F",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "foregroundImage": "./assets/images/moneylandLogo.png",
+        "backgroundColor": "#1A6B2F"
       },
+      "package": "com.whiteduke44072.moneyland",
+      "versionCode": 1,
+      "compileSdkVersion": 35,
+      "targetSdkVersion": 35,
+      "minSdkVersion": 26,
       "predictiveBackGestureEnabled": false,
-      "package": "com.whiteduke44072.moneyland"
+      "permissions": [
+        "android.permission.CALL_PHONE",
+        "android.permission.READ_PHONE_STATE",
+        "android.permission.CAMERA",
+        "android.permission.READ_SMS",
+        "android.permission.RECEIVE_SMS",
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT",
+        "android.permission.INTERNET",
+        "android.permission.ACCESS_NETWORK_STATE",
+        "android.permission.VIBRATE",
+        "android.permission.RECEIVE_BOOT_COMPLETED",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION"
+      ]
     },
     "web": {
       "output": "static",
@@ -28,17 +56,48 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#FFFFFF",
+          "backgroundColor": "#1A6B2F",
           "image": "./assets/images/moneylandLogo.png",
-          "imageWidth": 200
+          "imageWidth": 200,
+          "resizeMode": "contain"
         }
       ],
       "expo-dev-client",
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      "expo-sharing",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Moneyland a besoin de la caméra pour scanner vos documents d'identité."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Moneyland a besoin de votre position pour définir votre plan de localisation.",
+          "locationWhenInUsePermission": "Moneyland a besoin de votre position pour définir votre plan de localisation."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Moneyland Finances utilise Face ID pour sécuriser l'accès à votre compte bancaire."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/moneylandLogo.png",
+          "color": "#1A6B2F",
+          "defaultChannel": "transactions",
+          "sounds": []
+        }
+      ],
+      "expo-secure-store",
+      "expo-image-picker"
     ],
     "experiments": {
-      "typedRoutes": true,
-      "reactCompiler": true
+      "typedRoutes": true
     },
     "extra": {
       "router": {},

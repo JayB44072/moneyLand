@@ -5,12 +5,13 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Couleurs, DegradeVert } from '../constants/couleurs';
 import ChampSaisie from '../components/ChampSaisie';
 import BoutonPrincipal from '../components/BoutonPrincipal';
 import { obtenirComptes, mettreAJourSolde } from '../services/serviceComptes';
+import { verifierPIN, pinDefini } from '../services/serviceSecurite';
 import { useAuth } from '../contexts/AuthContext';
 import type { Compte, Transaction } from '../types';
 
@@ -64,6 +65,7 @@ type StatutDestinataire = 'idle' | 'recherche' | 'interne' | 'externe' | 'moi';
 /* ── Écran principal ───────────────────────────────────────── */
 export default function EcranTransfert() {
   const router = useRouter();
+  const { compteId: paramCompteId } = useLocalSearchParams<{ compteId?: string }>();
   const { utilisateur } = useAuth();
 
   const [etape, setEtape]               = useState<Etape>('saisie');
@@ -82,9 +84,9 @@ export default function EcranTransfert() {
   useEffect(() => {
     obtenirComptes().then(c => {
       setComptes(c);
-      if (c.length > 0) setCompteId(c[0].id);
+      if (c.length > 0) setCompteId(paramCompteId && c.some(x => x.id === paramCompteId) ? paramCompteId : c[0].id);
     });
-  }, []);
+  }, [paramCompteId]);
 
   // Recherche automatique dès 9 chiffres saisis
   useEffect(() => {
@@ -159,7 +161,16 @@ export default function EcranTransfert() {
     if (pin.length !== 4) return;
     setChargement(true);
     try {
-      await new Promise(r => setTimeout(r, 1000));
+      const hasPIN = await pinDefini();
+      if (hasPIN) {
+        const pinOk = await verifierPIN(pin);
+        if (!pinOk) {
+          Alert.alert('PIN incorrect', 'Code PIN invalide. Veuillez réessayer.');
+          setChargement(false);
+          return;
+        }
+      }
+      await new Promise(r => setTimeout(r, 800));
       const montantNum = parseInt(montant.replace(/\s/g, ''), 10);
       const frais = calculerFrais(montantNum, statutDest === 'interne');
       const total = montantNum + frais;
@@ -178,6 +189,17 @@ export default function EcranTransfert() {
         reference: ref,
       };
       await AsyncStorage.setItem('@ml_transactions', JSON.stringify([t, ...toutes]));
+      // Notification
+      const notifJson = await AsyncStorage.getItem('@ml_notifs');
+      const notifs = notifJson ? JSON.parse(notifJson) : [];
+      notifs.unshift({
+        id: `notif-${Date.now()}`,
+        titre: 'Transfert effectué',
+        message: `${montantNum.toLocaleString('fr-FR')} FCFA envoyés au ${telephone}${motif ? ' — ' + motif : ''}. Réf: ${ref}`,
+        date: new Date().toISOString(), lu: false,
+        icone: 'swap-horizontal-outline', couleur: '#FF6F00',
+      });
+      await AsyncStorage.setItem('@ml_notifs', JSON.stringify(notifs));
       setReference(ref);
       setEtape('succes');
       Animated.spring(checkAnim, { toValue: 1, tension: 80, friction: 8, useNativeDriver: true }).start();

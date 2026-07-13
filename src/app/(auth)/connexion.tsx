@@ -19,9 +19,10 @@ import { useAuth } from '../../contexts/AuthContext';
 import ChampSaisie from '../../components/ChampSaisie';
 import BoutonPrincipal from '../../components/BoutonPrincipal';
 import { validerMotDePasse } from '../../utils/validateurs';
+import { biometrieDisponible, getBiometrieActivee } from '../../services/serviceSecurite';
 
 const { height } = Dimensions.get('window');
-const HAUT_VERT = height * 0.38;
+const HAUT_VERT = height * 0.26;
 
 function formaterTelephone(valeur: string): string {
   const c = valeur.replace(/\D/g, '').slice(0, 9);
@@ -37,17 +38,23 @@ function validerTelephoneLocal(tel: string): boolean {
   return c.length === 9 && /^[6-9]/.test(c);
 }
 
-type ModeConnexion = 'telephone' | 'email';
 
 export default function EcranConnexion() {
   const router = useRouter();
-  const { connecter } = useAuth();
-  const [mode, setMode] = useState<ModeConnexion>('telephone');
+  const { connecter, connecterBiometrie } = useAuth();
   const [telephone, setTelephone] = useState('');
-  const [email, setEmail] = useState('');
   const [motDePasse, setMotDePasse] = useState('');
   const [chargement, setChargement] = useState(false);
   const [erreurs, setErreurs] = useState<{ identifiant?: string; motDePasse?: string }>({});
+  const [bioDispo, setBioDispo] = useState(false);
+
+  useEffect(() => {
+    biometrieDisponible().then(async dispo => {
+      if (!dispo) return;
+      const actif = await getBiometrieActivee();
+      setBioDispo(actif);
+    });
+  }, []);
 
   const opaciteAnim = useRef(new Animated.Value(0)).current;
   const translateAnim = useRef(new Animated.Value(40)).current;
@@ -65,11 +72,7 @@ export default function EcranConnexion() {
 
   function valider(): boolean {
     const e: typeof erreurs = {};
-    if (mode === 'telephone') {
-      if (!validerTelephoneLocal(telephone)) e.identifiant = 'Numéro invalide (ex: 6 77 71 69 18)';
-    } else {
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) e.identifiant = 'Adresse email invalide';
-    }
+    if (!validerTelephoneLocal(telephone)) e.identifiant = 'Numéro invalide (ex: 6 77 71 69 18)';
     if (!validerMotDePasse(motDePasse)) e.motDePasse = 'Minimum 6 caractères requis';
     setErreurs(e);
     return Object.keys(e).length === 0;
@@ -79,10 +82,19 @@ export default function EcranConnexion() {
     if (!valider()) return;
     setChargement(true);
     try {
-      const identifiant = mode === 'telephone' ? telephone.replace(/\D/g, '') : email.trim();
-      await connecter(identifiant, motDePasse);
+      await connecter(telephone.replace(/\D/g, ''), motDePasse);
     } catch (e: any) {
       Alert.alert('Erreur de connexion', e.message || 'Une erreur est survenue.');
+    } finally {
+      setChargement(false);
+    }
+  }
+
+  async function gererBiometrie() {
+    setChargement(true);
+    try {
+      const ok = await connecterBiometrie();
+      if (!ok) Alert.alert('Échec', 'Authentification biométrique échouée.');
     } finally {
       setChargement(false);
     }
@@ -135,26 +147,7 @@ export default function EcranConnexion() {
           <Text style={styles.titre}>Connexion</Text>
           <Text style={styles.sousTitre}>Accédez à votre espace membre</Text>
 
-          {/* Toggle Téléphone / Email */}
-          <View style={styles.toggle}>
-            <TouchableOpacity
-              style={[styles.toggleBtn, mode === 'telephone' && styles.toggleBtnActif]}
-              onPress={() => { setMode('telephone'); setErreurs({}); }}
-            >
-              <Ionicons name="call-outline" size={15} color={mode === 'telephone' ? '#fff' : Couleurs.primaire} />
-              <Text style={[styles.toggleTxt, mode === 'telephone' && styles.toggleTxtActif]}>Téléphone</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.toggleBtn, mode === 'email' && styles.toggleBtnActif]}
-              onPress={() => { setMode('email'); setErreurs({}); }}
-            >
-              <Ionicons name="mail-outline" size={15} color={mode === 'email' ? '#fff' : Couleurs.primaire} />
-              <Text style={[styles.toggleTxt, mode === 'email' && styles.toggleTxtActif]}>Email</Text>
-            </TouchableOpacity>
-          </View>
-
-          {mode === 'telephone' ? (
-            <ChampSaisie
+          <ChampSaisie
               label="Numéro de téléphone"
               icone="call-outline"
               value={telephone}
@@ -163,18 +156,6 @@ export default function EcranConnexion() {
               erreur={erreurs.identifiant}
               placeholder="6 XX XX XX XX"
             />
-          ) : (
-            <ChampSaisie
-              label="Adresse email"
-              icone="mail-outline"
-              value={email}
-              onChangeText={v => { setEmail(v); setErreurs(e => ({ ...e, identifiant: undefined })); }}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              erreur={erreurs.identifiant}
-              placeholder="exemple@email.com"
-            />
-          )}
 
           <ChampSaisie
             label="Mot de passe"
@@ -198,6 +179,13 @@ export default function EcranConnexion() {
             chargement={chargement}
             style={styles.bouton}
           />
+
+          {bioDispo && (
+            <TouchableOpacity style={styles.boutonBio} onPress={gererBiometrie} disabled={chargement}>
+              <Ionicons name="finger-print-outline" size={22} color={Couleurs.primaire} />
+              <Text style={styles.texteBio}>Connexion biométrique</Text>
+            </TouchableOpacity>
+          )}
 
           <View style={styles.separateur}>
             <View style={styles.ligneSep} />
@@ -233,7 +221,7 @@ const styles = StyleSheet.create({
     height: HAUT_VERT,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingTop: Platform.OS === 'ios' ? 50 : 36,
+    paddingTop: Platform.OS === 'ios' ? 36 : 24,
     overflow: 'hidden',
   },
 
@@ -259,20 +247,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
   logoConteneur: {
-    width: 96, height: 96, borderRadius: 48,
-    overflow: 'hidden', marginBottom: 10,
-    borderWidth: 2.5, borderColor: 'rgba(255,255,255,0.5)',
+    width: 70, height: 70, borderRadius: 35,
+    overflow: 'hidden', marginBottom: 6,
+    borderWidth: 2, borderColor: 'rgba(255,255,255,0.5)',
     backgroundColor: Couleurs.blanc,
   },
   logo: { width: '100%', height: '100%' },
   nomApp: {
-    color: Couleurs.blanc, fontSize: 15,
-    fontWeight: '800', letterSpacing: 2.5, marginBottom: 6,
+    color: Couleurs.blanc, fontSize: 14,
+    fontWeight: '800', letterSpacing: 2, marginBottom: 4,
   },
   slogan: {
-    color: 'rgba(255,255,255,0.82)', fontSize: 12,
+    color: 'rgba(255,255,255,0.82)', fontSize: 11,
     textAlign: 'center', fontStyle: 'italic',
-    lineHeight: 18, paddingHorizontal: 16,
+    lineHeight: 16, paddingHorizontal: 16,
   },
 
   // Carte — prend tout l'espace restant, déborde vers le bas (le scroll gère)
@@ -290,57 +278,33 @@ const styles = StyleSheet.create({
   },
   scrollContenu: {
     paddingHorizontal: 28,
-    paddingBottom: 60,
+    paddingBottom: 20,
   },
   poignee: {
     width: 40, height: 4, borderRadius: 2,
     backgroundColor: '#E0E0E0', alignSelf: 'center',
-    marginTop: 12, marginBottom: 24,
+    marginTop: 10, marginBottom: 16,
   },
-  titre: { fontSize: 26, fontWeight: '800', color: Couleurs.texte, marginBottom: 4 },
-  sousTitre: { fontSize: 14, color: Couleurs.texteSecondaire, marginBottom: 28 },
-  lienMdp: { alignSelf: 'flex-end', marginBottom: 20, marginTop: -6 },
+  titre: { fontSize: 22, fontWeight: '800', color: Couleurs.texte, marginBottom: 2 },
+  sousTitre: { fontSize: 13, color: Couleurs.texteSecondaire, marginBottom: 18 },
+  lienMdp: { alignSelf: 'flex-end', marginBottom: 16, marginTop: -4 },
   texteOubli: { color: Couleurs.accent, fontSize: 13, fontWeight: '600' },
-  bouton: { marginBottom: 20 },
-  separateur: { flexDirection: 'row', alignItems: 'center', marginBottom: 16 },
+  bouton: { marginBottom: 14 },
+  separateur: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
   ligneSep: { flex: 1, height: 1, backgroundColor: '#EBEBEB' },
   texteSep: { marginHorizontal: 12, color: Couleurs.texteSecondaire, fontSize: 13 },
   boutonInscription: {
-    alignItems: 'center', paddingVertical: 14,
+    alignItems: 'center', paddingVertical: 12,
     borderRadius: 12, borderWidth: 1.5,
-    borderColor: Couleurs.primaire, marginBottom: 20,
+    borderColor: Couleurs.primaire, marginBottom: 12,
   },
   texteInscription: { fontSize: 14, color: Couleurs.texteSecondaire },
   texteInscriptionAccent: { color: Couleurs.primaire, fontWeight: '700' },
   footer: { textAlign: 'center', color: '#BDBDBD', fontSize: 11 },
-
-  toggle: {
-    flexDirection: 'row',
-    backgroundColor: '#F0F8F0',
-    borderRadius: 12,
-    padding: 4,
-    marginBottom: 24,
-    borderWidth: 1,
-    borderColor: '#E0EEE0',
+  boutonBio: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10,
+    borderWidth: 1.5, borderColor: Couleurs.primaire, borderRadius: 12,
+    paddingVertical: 12, marginBottom: 14, backgroundColor: '#F0F9F0',
   },
-  toggleBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 9,
-    borderRadius: 9,
-  },
-  toggleBtnActif: {
-    backgroundColor: Couleurs.primaire,
-  },
-  toggleTxt: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: Couleurs.primaire,
-  },
-  toggleTxtActif: {
-    color: '#fff',
-  },
+  texteBio: { color: Couleurs.primaire, fontSize: 14, fontWeight: '600' },
 });

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Couleurs } from '../constants/couleurs';
 import EnTete from '../components/EnTete';
 import ChampSaisie from '../components/ChampSaisie';
@@ -10,7 +10,9 @@ import type { TypeAssurance } from '../types';
 
 export default function EcranSouscriptionAssurance() {
   const router = useRouter();
-  const [type, setType] = useState<TypeAssurance>('Automobile');
+  const params = useLocalSearchParams<{ type?: string }>();
+  const typeInitial: TypeAssurance = (params.type as TypeAssurance) || 'Automobile';
+  const [type, setType] = useState<TypeAssurance>(typeInitial);
   const [montant, setMontant] = useState('');
   const [chargement, setChargement] = useState(false);
 

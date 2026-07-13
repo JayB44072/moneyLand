@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Couleurs } from '../../constants/couleurs';
@@ -14,9 +15,9 @@ export default function EcranCredits() {
   const insets = useSafeAreaInsets();
   const [credits, setCredits] = useState<Credit[]>([]);
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     obtenirCredits().then(setCredits);
-  }, []);
+  }, []));
 
   return (
     <View style={[styles.conteneur, { paddingTop: insets.top }]}>
@@ -58,7 +59,7 @@ export default function EcranCredits() {
               <TouchableOpacity
                 key={credit.id}
                 style={styles.carteCredit}
-                onPress={() => router.push('/suivi-credit')}
+                onPress={() => router.push({ pathname: '/suivi-credit', params: { creditId: credit.id } })}
               >
                 <View style={styles.creditEntete}>
                   <Text style={styles.creditType}>{credit.type}</Text>

@@ -1,42 +1,96 @@
-import React, { useState } from 'react';
-import { View, StyleSheet, Alert } from 'react-native';
-import { useRouter } from 'expo-router';
+import React, { useEffect, useState } from 'react';
+import { View, Text, StyleSheet, Alert, ActivityIndicator } from 'react-native';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Couleurs } from '../constants/couleurs';
 import EnTete from '../components/EnTete';
 import ChampSaisie from '../components/ChampSaisie';
 import BoutonPrincipal from '../components/BoutonPrincipal';
-import { effectuerDepotEpargne } from '../services/serviceEpargne';
+import { obtenirEpargnes, effectuerDepotEpargne, creerEpargne } from '../services/serviceEpargne';
+import { formatMonnaie } from '../utils/formatMonnaie';
+import type { PlanEpargne } from '../types';
 
 export default function EcranDepotEpargne() {
   const router = useRouter();
+  const { epargneId } = useLocalSearchParams<{ epargneId?: string }>();
   const [montant, setMontant] = useState('');
   const [chargement, setChargement] = useState(false);
+  const [epargne, setEpargne] = useState<PlanEpargne | null>(null);
+  const [init, setInit] = useState(true);
+
+  useEffect(() => {
+    async function charger() {
+      let epargnes = await obtenirEpargnes();
+      if (epargnes.length === 0) {
+        const nouvelle = await creerEpargne('Classique');
+        epargnes = [nouvelle];
+      }
+      const cible = epargneId ? epargnes.find(e => e.id === epargneId) : epargnes[0];
+      setEpargne(cible ?? epargnes[0]);
+      setInit(false);
+    }
+    charger();
+  }, [epargneId]);
 
   async function gererDepot() {
-    if (!montant) return;
+    if (!montant || !epargne) return;
+    const val = parseInt(montant.replace(/\s/g, ''), 10);
+    if (isNaN(val) || val <= 0) { Alert.alert('Erreur', 'Montant invalide.'); return; }
     setChargement(true);
     try {
-      await effectuerDepotEpargne({ epargneId: 'epg-001', montant: parseInt(montant.replace(/\s/g, ''), 10) });
-      Alert.alert('Succès', 'Votre dépôt d\'épargne a été effectué.', [{ text: 'OK', onPress: () => router.back() }]);
-    } catch {
-      Alert.alert('Erreur', 'Le dépôt a échoué.');
+      await effectuerDepotEpargne({ epargneId: epargne.id, montant: val });
+      Alert.alert('Succès', `Dépôt de ${formatMonnaie(val)} effectué sur votre épargne ${epargne.type}.`,
+        [{ text: 'OK', onPress: () => router.back() }]);
+    } catch (e: any) {
+      Alert.alert('Erreur', e.message || 'Le dépôt a échoué.');
     } finally {
       setChargement(false);
     }
   }
 
+  if (init) return (
+    <View style={styles.conteneur}>
+      <EnTete titre="Dépôt épargne" afficherRetour />
+      <ActivityIndicator style={{ marginTop: 40 }} color={Couleurs.primaire} />
+    </View>
+  );
+
   return (
     <View style={styles.conteneur}>
       <EnTete titre="Dépôt épargne" afficherRetour />
       <View style={styles.contenu}>
-        <ChampSaisie label="Montant à déposer (FCFA)" icone="arrow-down-circle-outline" value={montant} onChangeText={setMontant} keyboardType="numeric" />
-        <BoutonPrincipal titre="Confirmer le dépôt" onPress={gererDepot} chargement={chargement} desactive={!montant} />
+        {epargne && (
+          <View style={styles.epargneInfo}>
+            <Text style={styles.epargneLabel}>Plan d'épargne</Text>
+            <Text style={styles.epargneType}>{epargne.type}</Text>
+            <Text style={styles.epargnesolde}>Solde actuel : {formatMonnaie(epargne.solde)}</Text>
+          </View>
+        )}
+        <ChampSaisie
+          label="Montant à déposer (FCFA)"
+          icone="arrow-down-circle-outline"
+          value={montant}
+          onChangeText={setMontant}
+          keyboardType="numeric"
+        />
+        <BoutonPrincipal
+          titre="Confirmer le dépôt"
+          onPress={gererDepot}
+          chargement={chargement}
+          desactive={!montant}
+        />
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  conteneur: { flex: 1, backgroundColor: Couleurs.fond },
-  contenu: { padding: 20, paddingTop: 30 },
+  conteneur: { flex: 1, backgroundColor: '#F5F6FA' },
+  contenu: { padding: 20, paddingTop: 24 },
+  epargneInfo: {
+    backgroundColor: '#fff', borderRadius: 16, padding: 16, marginBottom: 20,
+    shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 3, elevation: 1,
+  },
+  epargneLabel: { fontSize: 11, color: '#999', fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5 },
+  epargneType: { fontSize: 18, fontWeight: '800', color: Couleurs.primaire, marginTop: 4 },
+  epargnesolde: { fontSize: 13, color: '#666', marginTop: 4 },
 });

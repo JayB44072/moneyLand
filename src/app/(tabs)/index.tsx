@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -11,6 +11,8 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Couleurs, DegradeVertClair } from '../../constants/couleurs';
 import { useAuth } from '../../contexts/AuthContext';
@@ -43,12 +45,17 @@ export default function EcranTableauBord() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [soldeVisible, setSoldeVisible] = useState(true);
   const [soldeTotal, setSoldeTotal] = useState(0);
+  const [notifsNonLues, setNotifsNonLues] = useState(0);
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     obtenirComptes().then(setComptes);
     obtenirTransactions(5).then(setTransactions);
     calculerSoldeTotal().then(setSoldeTotal);
-  }, []);
+    AsyncStorage.getItem('@ml_notifs').then(json => {
+      const notifs = json ? JSON.parse(json) : [];
+      setNotifsNonLues(notifs.filter((n: any) => !n.lu).length);
+    });
+  }, []));
 
   return (
     <View style={[styles.conteneur, { paddingTop: insets.top }]}>
@@ -60,9 +67,11 @@ export default function EcranTableauBord() {
           </View>
           <TouchableOpacity onPress={() => router.push('/notifications')} style={styles.cloche}>
             <Ionicons name="notifications-outline" size={24} color={Couleurs.blanc} />
-            <View style={styles.badge}>
-              <Text style={styles.badgeTexte}>3</Text>
-            </View>
+            {notifsNonLues > 0 && (
+              <View style={styles.badge}>
+                <Text style={styles.badgeTexte}>{notifsNonLues}</Text>
+              </View>
+            )}
           </TouchableOpacity>
         </View>
 
@@ -121,9 +130,13 @@ export default function EcranTableauBord() {
               snapToInterval={width - 48}
               decelerationRate="fast"
               renderItem={({ item }) => (
-                <View style={{ width: width - 48, marginRight: 12 }}>
+                <TouchableOpacity
+                  style={{ width: width - 48, marginRight: 12 }}
+                  activeOpacity={0.92}
+                  onPress={() => router.push({ pathname: '/detail-compte', params: { id: item.id } })}
+                >
                   <CarteSolde compte={item} />
-                </View>
+                </TouchableOpacity>
               )}
               contentContainerStyle={{ paddingRight: 20 }}
             />

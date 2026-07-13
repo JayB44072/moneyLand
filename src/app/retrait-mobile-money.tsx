@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
 import { Couleurs, DegradeVert } from '../constants/couleurs';
 import ChampSaisie from '../components/ChampSaisie';
@@ -99,6 +99,7 @@ async function effectuerRetrait(params: {
   await mettreAJourSolde(params.compteId, -params.montant);
   const json = await AsyncStorage.getItem('@ml_transactions');
   const toutes: Transaction[] = json ? JSON.parse(json) : [];
+  const ref = `REF-${Date.now()}`;
   const t: Transaction = {
     id: `txn-${Date.now()}`,
     libelle: `Retrait Mobile Money ${params.operateur}`,
@@ -107,14 +108,26 @@ async function effectuerRetrait(params: {
     compteId: params.compteId,
     date: new Date().toISOString().split('T')[0],
     statut: 'effectue',
-    reference: `REF-${Date.now()}`,
+    reference: ref,
   };
   await AsyncStorage.setItem('@ml_transactions', JSON.stringify([t, ...toutes]));
-  return { reference: t.reference };
+  // Notification
+  const notifJson = await AsyncStorage.getItem('@ml_notifs');
+  const notifs = notifJson ? JSON.parse(notifJson) : [];
+  notifs.unshift({
+    id: `notif-${Date.now()}`,
+    titre: 'Retrait effectué',
+    message: `${params.montant.toLocaleString('fr-FR')} FCFA retirés via ${params.operateur} sur le ${params.telephone}. Réf: ${ref}`,
+    date: new Date().toISOString(), lu: false,
+    icone: 'arrow-up-circle-outline', couleur: '#E65100',
+  });
+  await AsyncStorage.setItem('@ml_notifs', JSON.stringify(notifs));
+  return { reference: ref };
 }
 
 export default function EcranRetraitMobileMoney() {
   const router = useRouter();
+  const { compteId: paramCompteId } = useLocalSearchParams<{ compteId?: string }>();
   const [operateur, setOperateur]   = useState('mtn');
   const [telephone, setTelephone]   = useState('');
   const [montant, setMontant]       = useState('');
@@ -125,9 +138,9 @@ export default function EcranRetraitMobileMoney() {
   useEffect(() => {
     obtenirComptes().then(c => {
       setComptes(c);
-      if (c.length > 0) setCompteId(c[0].id);
+      if (c.length > 0) setCompteId(paramCompteId && c.some(x => x.id === paramCompteId) ? paramCompteId : c[0].id);
     });
-  }, []);
+  }, [paramCompteId]);
 
   async function gererRetrait() {
     const montantNum = parseInt(montant.replace(/\s/g, ''), 10);

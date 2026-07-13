@@ -39,9 +39,41 @@ function formaterTelephone(v: string): string {
   return `${c[0]} ${c.slice(1, 3)} ${c.slice(3, 5)} ${c.slice(5, 7)} ${c.slice(7)}`;
 }
 
+type Mode = null | 'existant' | 'nouveau';
+
+const TYPES_PIECE = ['CNI', 'Passeport', 'Titre de séjour', 'Carte de résident'] as const;
+const SITUATIONS = ['Célibataire', 'Marié(e)', 'Divorcé(e)', 'Veuf/Veuve'] as const;
+
+interface DonneesExistant {
+  // Identité
+  prenom: string;
+  nom: string;
+  dateNaissance: string;
+  lieuNaissance: string;
+  nationalite: string;
+  situationMatrimoniale: string;
+  profession: string;
+  adresse: string;
+  // Pièce d'identité
+  typePiece: string;
+  numeroPiece: string;
+  dateDelivrance: string;
+  dateExpiration: string;
+  lieuDelivrance: string;
+  // Coordonnées
+  telephone: string;
+  telephoneSecondaire: string;
+  // RIB
+  codeBanque: string;
+  codeGuichet: string;
+  numeroCompte: string;
+  cleRIB: string;
+}
+
 export default function EcranInscription() {
   const router = useRouter();
   const { inscrire } = useAuth();
+  const [mode, setMode] = useState<Mode>(null);
   const [etape, setEtape] = useState(1);
   const [chargement, setChargement] = useState(false);
   const progressAnim = useRef(new Animated.Value(1 / 3)).current;
@@ -50,12 +82,59 @@ export default function EcranInscription() {
   const [confirmation, setConfirmation] = useState('');
   const [erreurs, setErreurs] = useState<Record<string, string>>({});
 
+  const [donneesExistant, setDonneesExistant] = useState<Partial<DonneesExistant>>({});
+  const [erreursExistant, setErreursExistant] = useState<Record<string, string>>({});
+  const [calDoc, setCalDoc] = useState<'naissance' | 'delivrance' | 'expiration' | null>(null);
+
   // Sélecteur date
   const [afficherCalendrier, setAfficherCalendrier] = useState(false);
 
   function setChamp<K extends keyof DonneesInscription>(cle: K, val: DonneesInscription[K]) {
     setDonnees(d => ({ ...d, [cle]: val }));
     setErreurs(e => ({ ...e, [cle]: '' }));
+  }
+
+  function setChampExistant<K extends keyof DonneesExistant>(cle: K, val: string) {
+    setDonneesExistant(d => ({ ...d, [cle]: val }));
+    setErreursExistant(e => ({ ...e, [cle]: '' }));
+  }
+
+  function validerExistant(): boolean {
+    const e: Record<string, string> = {};
+    if (!donneesExistant.prenom?.trim()) e.prenom = 'Requis';
+    if (!donneesExistant.nom?.trim()) e.nom = 'Requis';
+    if (!donneesExistant.dateNaissance) e.dateNaissance = 'Requise';
+    if (!donneesExistant.lieuNaissance?.trim()) e.lieuNaissance = 'Requis';
+    if (!donneesExistant.nationalite?.trim()) e.nationalite = 'Requise';
+    if (!donneesExistant.situationMatrimoniale) e.situationMatrimoniale = 'Requise';
+    if (!donneesExistant.profession?.trim()) e.profession = 'Requise';
+    if (!donneesExistant.adresse?.trim()) e.adresse = 'Requise';
+    if (!donneesExistant.typePiece) e.typePiece = 'Requis';
+    if (!donneesExistant.numeroPiece?.trim()) e.numeroPiece = 'Requis';
+    if (!donneesExistant.dateDelivrance) e.dateDelivrance = 'Requise';
+    if (!donneesExistant.dateExpiration) e.dateExpiration = 'Requise';
+    if (!donneesExistant.lieuDelivrance?.trim()) e.lieuDelivrance = 'Requis';
+    const tel = donneesExistant.telephone?.replace(/\D/g, '') || '';
+    if (tel.length !== 9 || !/^[6-9]/.test(tel)) e.telephone = 'Numéro invalide';
+    if (!donneesExistant.codeBanque?.trim()) e.codeBanque = 'Requis';
+    if (!donneesExistant.codeGuichet?.trim()) e.codeGuichet = 'Requis';
+    if (!donneesExistant.numeroCompte?.trim()) e.numeroCompte = 'Requis';
+    if (!donneesExistant.cleRIB?.trim()) e.cleRIB = 'Requis';
+    setErreursExistant(e);
+    return Object.keys(e).length === 0;
+  }
+
+  async function gererLiaisonCompteExistant() {
+    if (!validerExistant()) return;
+    setChargement(true);
+    try {
+      Alert.alert('Demande envoyée', 'Votre demande de rattachement a été transmise. Notre équipe vous contactera dans les 24h.');
+      router.replace('/(auth)/connexion');
+    } catch (e: any) {
+      Alert.alert('Erreur', e.message);
+    } finally {
+      setChargement(false);
+    }
   }
 
   function validerEtape(): boolean {
@@ -68,8 +147,6 @@ export default function EcranInscription() {
       if (tel.length !== 9 || !/^[6-9]/.test(tel)) e.telephone = 'Numéro invalide (ex: 6 77 71 69 18)';
     }
     if (etape === 2) {
-      if (donnees.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(donnees.email.trim()))
-        e.email = 'Adresse email invalide';
       if (!donnees.motDePasse || donnees.motDePasse.length < 6) e.motDePasse = 'Minimum 6 caractères';
       if (donnees.motDePasse !== confirmation) e.confirmation = 'Les mots de passe ne correspondent pas';
     }
@@ -86,6 +163,8 @@ export default function EcranInscription() {
   }
 
   function allerPrecedent() {
+    if (mode === 'existant') { setMode(null); return; }
+    if (mode === 'nouveau' && etape === 1) { setMode(null); return; }
     if (etape === 1) { router.back(); return; }
     const n = etape - 1;
     setEtape(n);
@@ -104,6 +183,265 @@ export default function EcranInscription() {
   }
 
   const largeurBarre = progressAnim.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] });
+
+  // ── Écran de choix initial ──
+  if (mode === null) {
+    return (
+      <View style={styles.conteneur}>
+        <LinearGradient colors={DegradeVert} style={styles.entete}>
+          <TouchableOpacity style={styles.retour} onPress={() => router.back()}>
+            <Ionicons name="arrow-back" size={24} color="#fff" />
+          </TouchableOpacity>
+          <View style={styles.enteteTextes}>
+            <Text style={styles.enteteTitre}>Créer un compte</Text>
+            <Text style={styles.enteteEtape}>Bienvenue sur Moneyland</Text>
+          </View>
+          <View style={{ width: 40 }} />
+        </LinearGradient>
+
+        <ScrollView contentContainerStyle={styles.scrollContenu} showsVerticalScrollIndicator={false}>
+          <Text style={styles.titreSection}>Avez-vous déjà un compte bancaire Moneyland ?</Text>
+          <Text style={styles.sousTitreSection}>
+            Si vous êtes déjà client de la banque Moneyland (compte physique), vous pouvez relier votre compte existant à l'application.
+          </Text>
+
+          <TouchableOpacity style={styles.choixCard} onPress={() => setMode('existant')} activeOpacity={0.85}>
+            <View style={[styles.choixIconeBox, { backgroundColor: '#E8F5E9' }]}>
+              <Ionicons name="business-outline" size={30} color={Couleurs.primaire} />
+            </View>
+            <View style={styles.choixTextes}>
+              <Text style={styles.choixTitre}>Oui, j'ai déjà un compte</Text>
+              <Text style={styles.choixDesc}>Relier mon compte bancaire Moneyland existant à l'application</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color="#CCC" />
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.choixCard} onPress={() => setMode('nouveau')} activeOpacity={0.85}>
+            <View style={[styles.choixIconeBox, { backgroundColor: '#FFF3E0' }]}>
+              <Ionicons name="person-add-outline" size={30} color={Couleurs.accent} />
+            </View>
+            <View style={styles.choixTextes}>
+              <Text style={styles.choixTitre}>Non, je suis nouveau</Text>
+              <Text style={styles.choixDesc}>Créer un nouveau compte membre Moneyland</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color="#CCC" />
+          </TouchableOpacity>
+
+          <TouchableOpacity onPress={() => router.replace('/(auth)/connexion')} style={styles.lienConnexion}>
+            <Text style={styles.texteConnexion}>
+              Déjà membre ?{' '}
+              <Text style={styles.accentConnexion}>Se connecter</Text>
+            </Text>
+          </TouchableOpacity>
+        </ScrollView>
+      </View>
+    );
+  }
+
+  // ── Formulaire compte bancaire existant ──
+  if (mode === 'existant') {
+    return (
+      <View style={styles.conteneur}>
+        <LinearGradient colors={DegradeVert} style={styles.entete}>
+          <TouchableOpacity style={styles.retour} onPress={() => setMode(null)}>
+            <Ionicons name="arrow-back" size={24} color="#fff" />
+          </TouchableOpacity>
+          <View style={styles.enteteTextes}>
+            <Text style={styles.enteteTitre}>Compte existant</Text>
+            <Text style={styles.enteteEtape}>Rattacher mon compte bancaire</Text>
+          </View>
+          <View style={{ width: 40 }} />
+        </LinearGradient>
+
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+          <ScrollView
+            style={styles.scroll}
+            contentContainerStyle={styles.scrollContenu}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+          >
+            {/* ── SECTION 1 : Identité ── */}
+            <View style={styles.sectionEntete}>
+              <View style={styles.sectionIcone}><Ionicons name="person-outline" size={18} color={Couleurs.primaire} /></View>
+              <Text style={styles.sectionTitre}>Identité personnelle</Text>
+            </View>
+
+            <View style={styles.rangeeChamps}>
+              <View style={{ flex: 1 }}>
+                <ChampSaisie label="Prénom" icone="person-outline" value={donneesExistant.prenom || ''}
+                  onChangeText={v => setChampExistant('prenom', v)} erreur={erreursExistant.prenom}
+                  placeholder="Jean-Pierre" autoCapitalize="words" />
+              </View>
+              <View style={{ width: 10 }} />
+              <View style={{ flex: 1 }}>
+                <ChampSaisie label="Nom" icone="person-outline" value={donneesExistant.nom || ''}
+                  onChangeText={v => setChampExistant('nom', v)} erreur={erreursExistant.nom}
+                  placeholder="Kamga" autoCapitalize="words" />
+              </View>
+            </View>
+
+            <Text style={styles.labelDate}>Date de naissance</Text>
+            <TouchableOpacity style={[styles.champDate, erreursExistant.dateNaissance && { borderColor: Couleurs.erreur }]}
+              onPress={() => setCalDoc('naissance')} activeOpacity={0.7}>
+              <Ionicons name="calendar-outline" size={20} color="#AAAAAA" style={{ marginRight: 10 }} />
+              <Text style={[styles.texteDate, !donneesExistant.dateNaissance && { color: '#CCCCCC' }]}>
+                {donneesExistant.dateNaissance || 'JJ / MM / AAAA'}
+              </Text>
+              <Ionicons name="chevron-down" size={18} color="#AAAAAA" />
+            </TouchableOpacity>
+            {erreursExistant.dateNaissance && <Text style={styles.texteErreur}>{erreursExistant.dateNaissance}</Text>}
+
+            <ChampSaisie label="Lieu de naissance" icone="location-outline" value={donneesExistant.lieuNaissance || ''}
+              onChangeText={v => setChampExistant('lieuNaissance', v)} erreur={erreursExistant.lieuNaissance}
+              placeholder="Ex : Bafoussam" autoCapitalize="words" />
+
+            <ChampSaisie label="Nationalité" icone="flag-outline" value={donneesExistant.nationalite || ''}
+              onChangeText={v => setChampExistant('nationalite', v)} erreur={erreursExistant.nationalite}
+              placeholder="Ex : Camerounaise" autoCapitalize="words" />
+
+            <Text style={styles.labelDate}>Situation matrimoniale</Text>
+            <View style={styles.selecteurGrille}>
+              {SITUATIONS.map(s => (
+                <TouchableOpacity key={s}
+                  style={[styles.selecteurPill, donneesExistant.situationMatrimoniale === s && styles.selecteurPillActif]}
+                  onPress={() => setChampExistant('situationMatrimoniale', s)}>
+                  <Text style={[styles.selecteurPillTexte, donneesExistant.situationMatrimoniale === s && { color: '#fff' }]}>{s}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            {erreursExistant.situationMatrimoniale && <Text style={styles.texteErreur}>{erreursExistant.situationMatrimoniale}</Text>}
+
+            <ChampSaisie label="Profession" icone="briefcase-outline" value={donneesExistant.profession || ''}
+              onChangeText={v => setChampExistant('profession', v)} erreur={erreursExistant.profession}
+              placeholder="Ex : Enseignant, Commerçant..." autoCapitalize="words" />
+
+            <ChampSaisie label="Adresse de résidence" icone="home-outline" value={donneesExistant.adresse || ''}
+              onChangeText={v => setChampExistant('adresse', v)} erreur={erreursExistant.adresse}
+              placeholder="Quartier, Ville" autoCapitalize="words" />
+
+            {/* ── SECTION 2 : Pièce d'identité ── */}
+            <View style={[styles.sectionEntete, { marginTop: 8 }]}>
+              <View style={styles.sectionIcone}><Ionicons name="id-card-outline" size={18} color={Couleurs.primaire} /></View>
+              <Text style={styles.sectionTitre}>Pièce d'identité</Text>
+            </View>
+
+            <Text style={styles.labelDate}>Type de pièce</Text>
+            <View style={styles.selecteurGrille}>
+              {TYPES_PIECE.map(t => (
+                <TouchableOpacity key={t}
+                  style={[styles.selecteurPill, donneesExistant.typePiece === t && styles.selecteurPillActif]}
+                  onPress={() => setChampExistant('typePiece', t)}>
+                  <Text style={[styles.selecteurPillTexte, donneesExistant.typePiece === t && { color: '#fff' }]}>{t}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            {erreursExistant.typePiece && <Text style={styles.texteErreur}>{erreursExistant.typePiece}</Text>}
+
+            <ChampSaisie label="Numéro de la pièce" icone="barcode-outline" value={donneesExistant.numeroPiece || ''}
+              onChangeText={v => setChampExistant('numeroPiece', v.toUpperCase())} erreur={erreursExistant.numeroPiece}
+              placeholder="Ex : 123456789" autoCapitalize="characters" />
+
+            <View style={styles.rangeeChamps}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.labelDate}>Date de délivrance</Text>
+                <TouchableOpacity style={[styles.champDate, erreursExistant.dateDelivrance && { borderColor: Couleurs.erreur }]}
+                  onPress={() => setCalDoc('delivrance')} activeOpacity={0.7}>
+                  <Ionicons name="calendar-outline" size={18} color="#AAAAAA" style={{ marginRight: 8 }} />
+                  <Text style={[styles.texteDate, { fontSize: 13 }, !donneesExistant.dateDelivrance && { color: '#CCCCCC' }]}>
+                    {donneesExistant.dateDelivrance || 'JJ/MM/AAAA'}
+                  </Text>
+                </TouchableOpacity>
+                {erreursExistant.dateDelivrance && <Text style={styles.texteErreur}>{erreursExistant.dateDelivrance}</Text>}
+              </View>
+              <View style={{ width: 10 }} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.labelDate}>Date d'expiration</Text>
+                <TouchableOpacity style={[styles.champDate, erreursExistant.dateExpiration && { borderColor: Couleurs.erreur }]}
+                  onPress={() => setCalDoc('expiration')} activeOpacity={0.7}>
+                  <Ionicons name="calendar-outline" size={18} color="#AAAAAA" style={{ marginRight: 8 }} />
+                  <Text style={[styles.texteDate, { fontSize: 13 }, !donneesExistant.dateExpiration && { color: '#CCCCCC' }]}>
+                    {donneesExistant.dateExpiration || 'JJ/MM/AAAA'}
+                  </Text>
+                </TouchableOpacity>
+                {erreursExistant.dateExpiration && <Text style={styles.texteErreur}>{erreursExistant.dateExpiration}</Text>}
+              </View>
+            </View>
+
+            <ChampSaisie label="Lieu de délivrance" icone="location-outline" value={donneesExistant.lieuDelivrance || ''}
+              onChangeText={v => setChampExistant('lieuDelivrance', v)} erreur={erreursExistant.lieuDelivrance}
+              placeholder="Ex : Préfecture de Bafoussam" autoCapitalize="words" />
+
+            {/* ── SECTION 3 : Coordonnées ── */}
+            <View style={[styles.sectionEntete, { marginTop: 8 }]}>
+              <View style={styles.sectionIcone}><Ionicons name="call-outline" size={18} color={Couleurs.primaire} /></View>
+              <Text style={styles.sectionTitre}>Coordonnées téléphoniques</Text>
+            </View>
+
+            <ChampSaisie label="Téléphone principal" icone="call-outline" value={donneesExistant.telephone || ''}
+              onChangeText={v => setChampExistant('telephone', formaterTelephone(v))}
+              keyboardType="phone-pad" erreur={erreursExistant.telephone} placeholder="6 XX XX XX XX" />
+
+            <ChampSaisie label="Téléphone secondaire (optionnel)" icone="call-outline" value={donneesExistant.telephoneSecondaire || ''}
+              onChangeText={v => setChampExistant('telephoneSecondaire', formaterTelephone(v))}
+              keyboardType="phone-pad" placeholder="6 XX XX XX XX" />
+
+            {/* ── SECTION 4 : RIB ── */}
+            <View style={[styles.sectionEntete, { marginTop: 8 }]}>
+              <View style={styles.sectionIcone}><Ionicons name="card-outline" size={18} color={Couleurs.primaire} /></View>
+              <Text style={styles.sectionTitre}>Coordonnées bancaires (RIB)</Text>
+            </View>
+
+            <View style={styles.infoBox}>
+              <Ionicons name="information-circle-outline" size={16} color={Couleurs.primaire} />
+              <Text style={styles.infoBoxTexte}>Ces informations figurent sur votre relevé de compte ou votre carnet bancaire Moneyland.</Text>
+            </View>
+
+            <View style={styles.rangeeChamps}>
+              <View style={{ flex: 1 }}>
+                <ChampSaisie label="Code banque" icone="business-outline" value={donneesExistant.codeBanque || ''}
+                  onChangeText={v => setChampExistant('codeBanque', v.replace(/\D/g, '').slice(0, 5))}
+                  keyboardType="number-pad" erreur={erreursExistant.codeBanque} placeholder="XXXXX" />
+              </View>
+              <View style={{ width: 10 }} />
+              <View style={{ flex: 1 }}>
+                <ChampSaisie label="Code guichet" icone="git-branch-outline" value={donneesExistant.codeGuichet || ''}
+                  onChangeText={v => setChampExistant('codeGuichet', v.replace(/\D/g, '').slice(0, 5))}
+                  keyboardType="number-pad" erreur={erreursExistant.codeGuichet} placeholder="XXXXX" />
+              </View>
+            </View>
+
+            <View style={styles.rangeeChamps}>
+              <View style={{ flex: 2 }}>
+                <ChampSaisie label="Numéro de compte" icone="card-outline" value={donneesExistant.numeroCompte || ''}
+                  onChangeText={v => setChampExistant('numeroCompte', v.replace(/\D/g, '').slice(0, 11))}
+                  keyboardType="number-pad" erreur={erreursExistant.numeroCompte} placeholder="XXXXXXXXXXX" />
+              </View>
+              <View style={{ width: 10 }} />
+              <View style={{ flex: 1 }}>
+                <ChampSaisie label="Clé" icone="key-outline" value={donneesExistant.cleRIB || ''}
+                  onChangeText={v => setChampExistant('cleRIB', v.replace(/\D/g, '').slice(0, 2))}
+                  keyboardType="number-pad" erreur={erreursExistant.cleRIB} placeholder="XX" />
+              </View>
+            </View>
+
+            {/* Calendriers mutualisés */}
+            <SelecteurDate visible={calDoc === 'naissance'} onFermer={() => setCalDoc(null)}
+              onValider={d => { setChampExistant('dateNaissance', d); setCalDoc(null); }} />
+            <SelecteurDate visible={calDoc === 'delivrance'} onFermer={() => setCalDoc(null)}
+              onValider={d => { setChampExistant('dateDelivrance', d); setCalDoc(null); }} />
+            <SelecteurDate visible={calDoc === 'expiration'} onFermer={() => setCalDoc(null)}
+              onValider={d => { setChampExistant('dateExpiration', d); setCalDoc(null); }} />
+
+            <BoutonPrincipal titre="Envoyer la demande" onPress={gererLiaisonCompteExistant}
+              chargement={chargement} style={styles.boutonSuivant} />
+            <BoutonPrincipal titre="Retour" onPress={() => setMode(null)}
+              variante="contour" style={styles.boutonRetour} />
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.conteneur}>
@@ -225,16 +563,6 @@ export default function EcranInscription() {
             <Text style={styles.titreSection}>Sécurité du compte</Text>
             <Text style={styles.sousTitreSection}>Choisissez un mot de passe sécurisé</Text>
 
-            <ChampSaisie
-              label="Email (optionnel)"
-              icone="mail-outline"
-              value={donnees.email || ''}
-              onChangeText={v => setChamp('email', v)}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              placeholder="exemple@email.com"
-              erreur={erreurs.email}
-            />
             <ChampSaisie
               label="Mot de passe"
               icone="lock-closed-outline"
@@ -623,6 +951,73 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#111111',
     fontWeight: '600',
+  },
+
+  // Choix initial
+  choixCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 14,
+    borderWidth: 1.5,
+    borderColor: '#EEEEEE',
+    gap: 14,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  choixIconeBox: {
+    width: 56, height: 56, borderRadius: 28,
+    justifyContent: 'center', alignItems: 'center',
+  },
+  choixTextes: { flex: 1 },
+  choixTitre: { fontSize: 15, fontWeight: '700', color: '#111', marginBottom: 4 },
+  choixDesc: { fontSize: 12, color: '#888', lineHeight: 17 },
+
+  // Sections
+  sectionEntete: {
+    flexDirection: 'row', alignItems: 'center', gap: 10,
+    marginBottom: 16, paddingBottom: 10,
+    borderBottomWidth: 1, borderBottomColor: '#EBEBEB',
+  },
+  sectionIcone: {
+    width: 32, height: 32, borderRadius: 16,
+    backgroundColor: '#E8F5E9', justifyContent: 'center', alignItems: 'center',
+  },
+  sectionTitre: { fontSize: 14, fontWeight: '700', color: '#222' },
+
+  // Sélecteur pills
+  selecteurGrille: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 6 },
+  selecteurPill: {
+    paddingHorizontal: 14, paddingVertical: 8,
+    borderRadius: 20, borderWidth: 1.5, borderColor: '#DDDDDD',
+    backgroundColor: '#FAFAFA',
+  },
+  selecteurPillActif: { backgroundColor: Couleurs.primaire, borderColor: Couleurs.primaire },
+  selecteurPillTexte: { fontSize: 12, fontWeight: '600', color: '#444' },
+
+  // Rangée 2 champs côte à côte
+  rangeeChamps: { flexDirection: 'row' },
+
+  // Info box
+  infoBox: {
+    flexDirection: 'row',
+    backgroundColor: '#E8F5E9',
+    borderRadius: 12,
+    padding: 14,
+    gap: 10,
+    marginBottom: 24,
+    alignItems: 'flex-start',
+  },
+  infoBoxTexte: {
+    flex: 1,
+    fontSize: 12,
+    color: '#2E7D32',
+    lineHeight: 18,
   },
 
   // Boutons

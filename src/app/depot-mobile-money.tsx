@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
 import { Couleurs, DegradeVert } from '../constants/couleurs';
 import ChampSaisie from '../components/ChampSaisie';
@@ -105,6 +105,7 @@ const OPERATEURS = [
 ───────────────────────────────────────────────────────────── */
 export default function EcranDepotMobileMoney() {
   const router = useRouter();
+  const { compteId: paramCompteId } = useLocalSearchParams<{ compteId?: string }>();
   const [operateur, setOperateur]   = useState('mtn');
   const [telephone, setTelephone]   = useState('');
   const [montant, setMontant]       = useState('');
@@ -115,9 +116,9 @@ export default function EcranDepotMobileMoney() {
   useEffect(() => {
     obtenirComptes().then(c => {
       setComptes(c);
-      if (c.length > 0) setCompteId(c[0].id);
+      if (c.length > 0) setCompteId(paramCompteId && c.some(x => x.id === paramCompteId) ? paramCompteId : c[0].id);
     });
-  }, []);
+  }, [paramCompteId]);
 
   async function gererDepot() {
     const montantNum = parseInt(montant.replace(/\s/g, ''), 10);

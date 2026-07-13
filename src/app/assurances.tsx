@@ -45,7 +45,7 @@ export default function EcranAssurances() {
               <TouchableOpacity
                 key={type}
                 style={styles.typeItem}
-                onPress={() => router.push('/souscription-assurance')}
+                onPress={() => router.push({ pathname: '/souscription-assurance', params: { type } })}
               >
                 <Ionicons
                   name={(ICONES_ASSURANCE[type] || 'shield-outline') as any}

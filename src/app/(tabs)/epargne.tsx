@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -6,12 +6,14 @@ import {
   ScrollView,
   TouchableOpacity,
   Dimensions,
+  Alert,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Couleurs } from '../../constants/couleurs';
 import { formatMonnaie, formatMontantCourt } from '../../utils/formatMonnaie';
-import { obtenirEpargnes } from '../../services/serviceEpargne';
+import { obtenirEpargnes, creerEpargne } from '../../services/serviceEpargne';
 import type { PlanEpargne } from '../../types';
 
 const { width } = Dimensions.get('window');
@@ -67,11 +69,20 @@ export default function EcranEpargne() {
   const [epargnes, setEpargnes] = useState<PlanEpargne[]>([]);
   const [ongletActif, setOngletActif] = useState<typeof ONGLETS[number]>('Classique');
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     obtenirEpargnes().then(setEpargnes);
-  }, []);
+  }, []));
 
   const epargneActive = epargnes.find(e => e.type === ongletActif);
+
+  async function ouvrirPlan() {
+    try {
+      const nouveau = await creerEpargne(ongletActif);
+      setEpargnes(prev => [...prev, nouveau]);
+    } catch (e: any) {
+      Alert.alert('Erreur', e.message || 'Impossible de créer le plan.');
+    }
+  }
 
   return (
     <View style={[styles.conteneur, { paddingTop: insets.top }]}>
@@ -131,13 +142,13 @@ export default function EcranEpargne() {
             <View style={styles.actions}>
               <TouchableOpacity
                 style={[styles.boutonAction, { backgroundColor: '#E8F5E9' }]}
-                onPress={() => router.push('/depot-epargne')}
+                onPress={() => router.push({ pathname: '/depot-epargne', params: { epargneId: epargneActive!.id } })}
               >
                 <Text style={[styles.boutonActionTexte, { color: Couleurs.succes }]}>+ Déposer</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.boutonAction, { backgroundColor: '#FFEBEE' }]}
-                onPress={() => router.push('/retrait-epargne')}
+                onPress={() => router.push({ pathname: '/retrait-epargne', params: { epargneId: epargneActive!.id } })}
               >
                 <Text style={[styles.boutonActionTexte, { color: Couleurs.erreur }]}>- Retirer</Text>
               </TouchableOpacity>
@@ -146,8 +157,8 @@ export default function EcranEpargne() {
         ) : (
           <View style={styles.vide}>
             <Text style={styles.videTexte}>Pas encore de plan d'épargne {ongletActif}</Text>
-            <TouchableOpacity style={styles.boutonCreer}>
-              <Text style={styles.boutonCreerTexte}>Ouvrir un plan d'épargne</Text>
+            <TouchableOpacity style={styles.boutonCreer} onPress={ouvrirPlan}>
+              <Text style={styles.boutonCreerTexte}>Ouvrir un plan {ongletActif}</Text>
             </TouchableOpacity>
           </View>
         )}

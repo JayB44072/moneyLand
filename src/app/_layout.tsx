@@ -6,8 +6,12 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '../contexts/AuthContext';
 import ChargementIndicateur from '../components/ChargementIndicateur';
+import { configurerNotifications } from '../services/serviceNotifications';
 
 SplashScreen.preventAutoHideAsync();
+
+// Initialiser les notifications au démarrage de l'app
+configurerNotifications();
 
 function GardeAuth() {
   const { utilisateur, chargement } = useAuth();
@@ -63,6 +67,7 @@ export default function RootLayout() {
             <Stack.Screen name="retrait-epargne" />
             <Stack.Screen name="parametres" />
             <Stack.Screen name="depot-mobile-money" />
+            <Stack.Screen name="retrait-mobile-money" />
           </Stack>
         </AuthProvider>
       </SafeAreaProvider>

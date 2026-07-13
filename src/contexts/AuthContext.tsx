@@ -1,16 +1,29 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { Alert } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Utilisateur, DonneesInscription } from '../types';
-import { UTILISATEUR_MOCK } from '../services/mockData';
+import {
+  stockerMotDePasse, verifierMotDePasse, reinitialiserMotDePasse,
+  getBiometrieActivee, setBiometrieActivee, biometrieDisponible,
+  authentifierBiometrie, testerBiometrie, obtenirTypesBiometrie,
+} from '../services/serviceSecurite';
+import { configurerNotifications } from '../services/serviceNotifications';
 
 const CLE_SESSION = '@moneyland_session';
+const CLE_BIO_PROPOSE = '@ml_bio_propose';
+const CLES_A_EFFACER = ['@ml_comptes', '@ml_transactions', '@ml_credits', '@ml_epargnes', '@ml_assurances', '@ml_notifs'];
 
 interface ContexteAuth {
   utilisateur: Utilisateur | null;
   chargement: boolean;
+  biometrieActivee: boolean;
+  biometrieDispo: boolean;
   connecter: (telephone: string, motDePasse: string) => Promise<void>;
   inscrire: (donnees: DonneesInscription) => Promise<void>;
   deconnecter: () => Promise<void>;
+  mettreAJourProfil: (champs: Partial<Pick<Utilisateur, 'prenom' | 'nom' | 'email'>>) => Promise<void>;
+  toggleBiometrie: (activer: boolean) => Promise<void>;
+  connecterBiometrie: () => Promise<boolean>;
 }
 
 const AuthContext = createContext<ContexteAuth | null>(null);
@@ -18,6 +31,8 @@ const AuthContext = createContext<ContexteAuth | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [utilisateur, setUtilisateur] = useState<Utilisateur | null>(null);
   const [chargement, setChargement] = useState(true);
+  const [biometrieActivee, setBioActivee] = useState(false);
+  const [biometrieDispo, setBioDispo] = useState(false);
 
   useEffect(() => {
     chargerSession();
@@ -25,10 +40,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   async function chargerSession() {
     try {
-      const json = await AsyncStorage.getItem(CLE_SESSION);
-      if (json) {
-        setUtilisateur(JSON.parse(json));
-      }
+      const [json, dispo, actif] = await Promise.all([
+        AsyncStorage.getItem(CLE_SESSION),
+        biometrieDisponible(),
+        getBiometrieActivee(),
+      ]);
+      setBioDispo(dispo);
+      setBioActivee(dispo && actif);
+      if (json) setUtilisateur(JSON.parse(json));
     } catch {
       // session invalide
     } finally {
@@ -36,30 +55,75 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
-  const connecter = useCallback(async (identifiant: string, motDePasse: string) => {
-    await new Promise(r => setTimeout(r, 800));
-    if (motDePasse.length < 6) {
-      throw new Error('Mot de passe trop court (minimum 6 caractères)');
-    }
-    // Réutilise les données déjà enregistrées (inscription) si elles existent
+  // Propose d'activer la biométrie si elle est disponible et pas encore proposée
+  async function proposerBiometrie(prenom: string) {
+    try {
+      const dispo = await biometrieDisponible();
+      if (!dispo) return;
+      const actif = await getBiometrieActivee();
+      if (actif) return; // déjà activée
+      const dejaPropose = await AsyncStorage.getItem(CLE_BIO_PROPOSE);
+      if (dejaPropose) return; // déjà proposé
+
+      const type = await obtenirTypesBiometrie();
+      await AsyncStorage.setItem(CLE_BIO_PROPOSE, 'true');
+
+      // Petit délai pour laisser l'UI s'initialiser
+      setTimeout(() => {
+        Alert.alert(
+          `Activer ${type} ?`,
+          `${prenom}, souhaitez-vous vous connecter avec votre ${type.toLowerCase()} la prochaine fois ? C'est plus rapide et plus sécurisé.`,
+          [
+            { text: 'Plus tard', style: 'cancel' },
+            {
+              text: `Activer ${type}`,
+              onPress: async () => {
+                const ok = await testerBiometrie().catch(() => false);
+                if (ok) {
+                  await setBiometrieActivee(true);
+                  setBioActivee(true);
+                  Alert.alert('Activée !', `La connexion par ${type.toLowerCase()} est maintenant active.`);
+                }
+              },
+            },
+          ]
+        );
+      }, 1500);
+    } catch {}
+  }
+
+  const connecter = useCallback(async (telephone: string, motDePasse: string) => {
+    if (motDePasse.length < 6) throw new Error('Mot de passe trop court (minimum 6 caractères)');
+
     const json = await AsyncStorage.getItem(CLE_SESSION);
     const userExistant: Utilisateur | null = json ? JSON.parse(json) : null;
-    const user: Utilisateur = userExistant ?? {
-      id: `usr-${Date.now()}`,
-      prenom: '',
-      nom: '',
-      telephone: identifiant,
-      email: identifiant.includes('@') ? identifiant : undefined,
-      numeroMembre: `ML-2026-${Math.floor(Math.random() * 9000) + 1000}`,
-      typeCompte: 'Usager',
-      soldeTotal: 0,
-    };
-    await AsyncStorage.setItem(CLE_SESSION, JSON.stringify(user));
-    setUtilisateur(user);
+
+    if (userExistant && userExistant.telephone.replace(/\D/g, '') === telephone.replace(/\D/g, '')) {
+      const ok = await verifierMotDePasse(telephone, motDePasse);
+      if (!ok) throw new Error('Mot de passe incorrect');
+      setUtilisateur(userExistant);
+      await configurerNotifications();
+      await proposerBiometrie(userExistant.prenom);
+      return;
+    }
+
+    if (userExistant) {
+      const ok = await verifierMotDePasse(userExistant.telephone, motDePasse);
+      if (!ok) throw new Error('Numéro ou mot de passe incorrect');
+      setUtilisateur(userExistant);
+      await configurerNotifications();
+      await proposerBiometrie(userExistant.prenom);
+      return;
+    }
+
+    throw new Error('Aucun compte trouvé. Veuillez vous inscrire.');
   }, []);
 
   const inscrire = useCallback(async (donnees: DonneesInscription) => {
-    await new Promise(r => setTimeout(r, 1000));
+    await new Promise(r => setTimeout(r, 800));
+    await AsyncStorage.multiRemove(CLES_A_EFFACER);
+    await AsyncStorage.removeItem(CLE_BIO_PROPOSE);
+
     const user: Utilisateur = {
       id: `usr-${Date.now()}`,
       prenom: donnees.prenom,
@@ -71,17 +135,65 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       dateNaissance: donnees.dateNaissance,
       soldeTotal: 0,
     };
-    await AsyncStorage.setItem(CLE_SESSION, JSON.stringify(user));
+
+    await Promise.all([
+      AsyncStorage.setItem(CLE_SESSION, JSON.stringify(user)),
+      stockerMotDePasse(donnees.telephone, donnees.motDePasse),
+    ]);
+
+    const notifBienvenue = [{
+      id: `notif-${Date.now()}`,
+      titre: 'Bienvenue chez Moneyland Finances !',
+      message: `Bonjour ${donnees.prenom}, votre compte est activé. Ouvrez votre premier compte bancaire pour commencer.`,
+      date: new Date().toISOString(),
+      lu: false,
+      icone: 'checkmark-circle-outline',
+      couleur: '#1A6B2F',
+    }];
+    await AsyncStorage.setItem('@ml_notifs', JSON.stringify(notifBienvenue));
+
     setUtilisateur(user);
+    await configurerNotifications();
+    await proposerBiometrie(donnees.prenom);
   }, []);
 
   const deconnecter = useCallback(async () => {
-    await AsyncStorage.removeItem(CLE_SESSION);
+    await AsyncStorage.multiRemove([CLE_SESSION, ...CLES_A_EFFACER]);
     setUtilisateur(null);
+    setBioActivee(false);
+  }, []);
+
+  const mettreAJourProfil = useCallback(async (champs: Partial<Pick<Utilisateur, 'prenom' | 'nom' | 'email'>>) => {
+    if (!utilisateur) return;
+    const mis = { ...utilisateur, ...champs };
+    await AsyncStorage.setItem(CLE_SESSION, JSON.stringify(mis));
+    setUtilisateur(mis);
+  }, [utilisateur]);
+
+  const toggleBiometrie = useCallback(async (activer: boolean) => {
+    await setBiometrieActivee(activer);
+    setBioActivee(activer);
+  }, []);
+
+  const connecterBiometrie = useCallback(async (): Promise<boolean> => {
+    const ok = await authentifierBiometrie();
+    if (ok) {
+      const json = await AsyncStorage.getItem(CLE_SESSION);
+      if (json) {
+        const user = JSON.parse(json);
+        setUtilisateur(user);
+        await configurerNotifications();
+      }
+    }
+    return ok;
   }, []);
 
   return (
-    <AuthContext.Provider value={{ utilisateur, chargement, connecter, inscrire, deconnecter }}>
+    <AuthContext.Provider value={{
+      utilisateur, chargement, biometrieActivee, biometrieDispo,
+      connecter, inscrire, deconnecter, mettreAJourProfil,
+      toggleBiometrie, connecterBiometrie,
+    }}>
       {children}
     </AuthContext.Provider>
   );
