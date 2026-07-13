@@ -1,16 +1,11 @@
 const fs = require('fs');
 const path = require('path');
 
-// Fix react-native-call-detection: supprime jcenter() et met à jour les SDK versions
-const callDetectionGradle = path.join(
-  __dirname,
-  '..',
-  'node_modules',
-  'react-native-call-detection',
-  'android',
-  'build.gradle'
+const callDetectionDir = path.join(
+  __dirname, '..', 'node_modules', 'react-native-call-detection', 'android'
 );
 
+// 1. Patch build.gradle — supprime jcenter(), ajoute namespace
 const gradleContent = `apply plugin: 'com.android.library'
 
 def safeExtGet(prop, fallback) {
@@ -18,12 +13,12 @@ def safeExtGet(prop, fallback) {
 }
 
 android {
-    compileSdkVersion safeExtGet('compileSdkVersion', 35)
-    namespace "com.priteshrnandgaonkar.calldetection"
+    compileSdkVersion safeExtGet('compileSdkVersion', 36)
+    namespace "com.pritesh.calldetection"
 
     defaultConfig {
-        minSdkVersion safeExtGet('minSdkVersion', 26)
-        targetSdkVersion safeExtGet('targetSdkVersion', 35)
+        minSdkVersion safeExtGet('minSdkVersion', 24)
+        targetSdkVersion safeExtGet('targetSdkVersion', 36)
         versionCode 1
         versionName "1.0"
     }
@@ -42,9 +37,26 @@ dependencies {
 }
 `;
 
-if (fs.existsSync(callDetectionGradle)) {
-  fs.writeFileSync(callDetectionGradle, gradleContent, 'utf8');
+const gradlePath = path.join(callDetectionDir, 'build.gradle');
+if (fs.existsSync(gradlePath)) {
+  fs.writeFileSync(gradlePath, gradleContent, 'utf8');
   console.log('✅ react-native-call-detection/android/build.gradle patched');
 } else {
-  console.warn('⚠️  react-native-call-detection not found, skipping patch');
+  console.warn('⚠️  react-native-call-detection/android/build.gradle not found');
+}
+
+// 2. Patch AndroidManifest.xml — supprime package= (incompatible Gradle 9+)
+const manifestPath = path.join(callDetectionDir, 'src', 'main', 'AndroidManifest.xml');
+if (fs.existsSync(manifestPath)) {
+  let content = fs.readFileSync(manifestPath, 'utf8');
+  // Supprime l'attribut package= du tag manifest
+  const patched = content.replace(/\s+package="[^"]*"/, '');
+  if (patched !== content) {
+    fs.writeFileSync(manifestPath, patched, 'utf8');
+    console.log('✅ react-native-call-detection AndroidManifest.xml patched (package= supprimé)');
+  } else {
+    console.log('ℹ️  AndroidManifest.xml déjà correct');
+  }
+} else {
+  console.warn('⚠️  react-native-call-detection AndroidManifest.xml not found');
 }
