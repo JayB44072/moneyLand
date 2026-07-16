@@ -6,14 +6,13 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Couleurs, DegradeVert } from '../constants/couleurs';
 import ChampSaisie from '../components/ChampSaisie';
 import BoutonPrincipal from '../components/BoutonPrincipal';
-import { obtenirComptes, mettreAJourSolde } from '../services/serviceComptes';
+import { obtenirComptes, effectuerTransfertCompte } from '../services/serviceComptes';
 import { verifierPIN, pinDefini } from '../services/serviceSecurite';
 import { useAuth } from '../contexts/AuthContext';
-import type { Compte, Transaction } from '../types';
+import type { Compte } from '../types';
 
 /* ── Frais ─────────────────────────────────────────────────── */
 const FRAIS_INTERNE  = 0.005; // 0.5% si destinataire sur Moneyland
@@ -76,6 +75,7 @@ export default function EcranTransfert() {
   const [nomDest, setNomDest]           = useState('');
   const [montant, setMontant]           = useState('');
   const [motif, setMotif]               = useState('');
+  const [motifPerso, setMotifPerso]     = useState('');
   const [pin, setPin]                   = useState('');
   const [chargement, setChargement]     = useState(false);
   const [reference, setReference]       = useState('');
@@ -173,38 +173,19 @@ export default function EcranTransfert() {
       await new Promise(r => setTimeout(r, 800));
       const montantNum = parseInt(montant.replace(/\s/g, ''), 10);
       const frais = calculerFrais(montantNum, statutDest === 'interne');
-      const total = montantNum + frais;
-      await mettreAJourSolde(compteId, -total);
-      const json = await AsyncStorage.getItem('@ml_transactions');
-      const toutes: Transaction[] = json ? JSON.parse(json) : [];
-      const ref = `REF-${Date.now()}`;
-      const t: Transaction = {
-        id: `txn-${Date.now()}`,
-        libelle: `Transfert vers ${telephone}${motif ? ' — ' + motif : ''}`,
-        montant: montantNum,
-        sens: 'sortant',
+      // Le service re-vérifie le solde au moment du débit et envoie la notification push
+      const res = await effectuerTransfertCompte({
         compteId,
-        date: new Date().toISOString().split('T')[0],
-        statut: 'effectue',
-        reference: ref,
-      };
-      await AsyncStorage.setItem('@ml_transactions', JSON.stringify([t, ...toutes]));
-      // Notification
-      const notifJson = await AsyncStorage.getItem('@ml_notifs');
-      const notifs = notifJson ? JSON.parse(notifJson) : [];
-      notifs.unshift({
-        id: `notif-${Date.now()}`,
-        titre: 'Transfert effectué',
-        message: `${montantNum.toLocaleString('fr-FR')} FCFA envoyés au ${telephone}${motif ? ' — ' + motif : ''}. Réf: ${ref}`,
-        date: new Date().toISOString(), lu: false,
-        icone: 'swap-horizontal-outline', couleur: '#FF6F00',
+        destinataire: telephone,
+        montant: montantNum,
+        frais,
+        motif: motifFinal,
       });
-      await AsyncStorage.setItem('@ml_notifs', JSON.stringify(notifs));
-      setReference(ref);
+      setReference(res.reference);
       setEtape('succes');
       Animated.spring(checkAnim, { toValue: 1, tension: 80, friction: 8, useNativeDriver: true }).start();
-    } catch {
-      Alert.alert('Erreur', 'Le transfert a échoué. Réessayez.');
+    } catch (e: any) {
+      Alert.alert('Erreur', e.message || 'Le transfert a échoué. Réessayez.');
     } finally {
       setChargement(false);
     }
@@ -215,6 +196,7 @@ export default function EcranTransfert() {
   const frais        = montantNum > 0 ? calculerFrais(montantNum, interne) : 0;
   const total        = montantNum + frais;
   const compteActif  = comptes.find(c => c.id === compteId);
+  const motifFinal   = motif === 'Autre' ? motifPerso.trim() : motif;
 
   return (
     <View style={s.conteneur}>
@@ -404,8 +386,8 @@ export default function EcranTransfert() {
                 <ChampSaisie
                   label="Précisez le motif"
                   icone="document-text-outline"
-                  value={motif === 'Autre' ? '' : motif}
-                  onChangeText={setMotif}
+                  value={motifPerso}
+                  onChangeText={setMotifPerso}
                   placeholder="Ex : facture électricité"
                 />
               )}
@@ -433,7 +415,7 @@ export default function EcranTransfert() {
                   { label: 'Montant', valeur: `${montantNum.toLocaleString('fr-FR')} FCFA` },
                   { label: 'Frais', valeur: `${frais.toLocaleString('fr-FR')} FCFA` },
                   { label: 'Total débité', valeur: `${total.toLocaleString('fr-FR')} FCFA` },
-                  { label: 'Motif', valeur: motif || 'Non renseigné' },
+                  { label: 'Motif', valeur: motifFinal || 'Non renseigné' },
                 ].map((item, i) => (
                   <View key={i} style={[s.recapLigne, i === 5 && s.recapLigneTotal]}>
                     <Text style={s.recapLabel}>{item.label}</Text>

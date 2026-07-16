@@ -7,8 +7,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { Couleurs } from '../../constants/couleurs';
 import BadgeStatut from '../../components/BadgeStatut';
 import { formatMonnaie } from '../../utils/formatMonnaie';
-import { obtenirCredits, TYPES_CREDITS } from '../../services/serviceCredits';
+import { obtenirCredits, TYPES_CREDITS, traiterCreditsEnAttente, totalDu } from '../../services/serviceCredits';
 import type { Credit } from '../../types';
+
+function formaterDate(iso: string): string {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+}
 
 export default function EcranCredits() {
   const router = useRouter();
@@ -16,7 +22,10 @@ export default function EcranCredits() {
   const [credits, setCredits] = useState<Credit[]>([]);
 
   useFocusEffect(useCallback(() => {
-    obtenirCredits().then(setCredits);
+    (async () => {
+      await traiterCreditsEnAttente(); // approbation + versement simulés
+      setCredits(await obtenirCredits());
+    })();
   }, []));
 
   return (
@@ -72,7 +81,7 @@ export default function EcranCredits() {
                       <View
                         style={[
                           styles.progressionBarre,
-                          { width: `${Math.round((credit.montantRembourse / credit.montant) * 100)}%` as any },
+                          { width: `${Math.min(100, Math.round((credit.montantRembourse / totalDu(credit)) * 100))}%` as any },
                         ]}
                       />
                     </View>
@@ -87,7 +96,7 @@ export default function EcranCredits() {
                   </>
                 )}
                 <Text style={styles.creditDate}>
-                  {credit.dateDebut} → {credit.dateFin}
+                  {formaterDate(credit.dateDebut)} → {formaterDate(credit.dateFin)}
                 </Text>
               </TouchableOpacity>
             ))

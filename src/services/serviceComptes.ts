@@ -29,8 +29,14 @@ export async function creerCompte(type: string, label: string): Promise<Compte> 
 
 export async function mettreAJourSolde(compteId: string, montant: number): Promise<void> {
   const comptes = await obtenirComptes();
+  const compte = comptes.find(c => c.id === compteId);
+  if (!compte) throw new Error('Compte introuvable');
+  const nouveauSolde = compte.solde + montant;
+  if (nouveauSolde < 0) {
+    throw new Error(`Solde insuffisant (disponible : ${compte.solde.toLocaleString('fr-FR')} FCFA)`);
+  }
   const maj = comptes.map(c =>
-    c.id === compteId ? { ...c, solde: Math.max(0, c.solde + montant) } : c
+    c.id === compteId ? { ...c, solde: nouveauSolde } : c
   );
   await AsyncStorage.setItem(CLE_COMPTES, JSON.stringify(maj));
 }
@@ -63,6 +69,23 @@ async function ajouterTransaction(t: Omit<Transaction, 'id' | 'date' | 'statut' 
   return nouvelle;
 }
 
+// Mouvement de compte atomique : met à jour le solde (échoue si insuffisant)
+// puis enregistre la transaction. Utilisé par épargne, crédits et assurances.
+export async function enregistrerMouvementCompte(params: {
+  compteId: string;
+  libelle: string;
+  montant: number;
+  sens: 'entrant' | 'sortant';
+}): Promise<Transaction> {
+  await mettreAJourSolde(params.compteId, params.sens === 'entrant' ? params.montant : -params.montant);
+  return ajouterTransaction({
+    libelle: params.libelle,
+    montant: params.montant,
+    sens: params.sens,
+    compteId: params.compteId,
+  });
+}
+
 /* ── Opérations ───────────────────────────────────────────── */
 
 async function ajouterNotification(notif: { titre: string; message: string; icone: string; couleur: string }) {
@@ -79,12 +102,11 @@ export async function effectuerDepot(params: {
   telephone: string;
 }): Promise<{ succes: boolean; reference: string }> {
   await new Promise(r => setTimeout(r, 1000));
-  await mettreAJourSolde(params.compteId, params.montant);
-  const t = await ajouterTransaction({
+  const t = await enregistrerMouvementCompte({
+    compteId: params.compteId,
     libelle: `Dépôt Mobile Money ${params.operateur}`,
     montant: params.montant,
     sens: 'entrant',
-    compteId: params.compteId,
   });
   await ajouterNotification({
     titre: 'Dépôt reçu',
@@ -100,43 +122,59 @@ export async function effectuerDepot(params: {
   return { succes: true, reference: t.reference ?? '' };
 }
 
-export async function effectuerTransfert(params: {
+export async function effectuerRetrait(params: {
   compteId: string;
-  destinataire: string;
   montant: number;
-  motif: string;
+  operateur: string;
+  telephone: string;
 }): Promise<{ succes: boolean; reference: string }> {
   await new Promise(r => setTimeout(r, 1000));
-  await mettreAJourSolde(params.compteId, -params.montant);
-  const t = await ajouterTransaction({
-    libelle: `Transfert vers ${params.destinataire}${params.motif ? ' — ' + params.motif : ''}`,
+  const t = await enregistrerMouvementCompte({
+    compteId: params.compteId,
+    libelle: `Retrait Mobile Money ${params.operateur}`,
     montant: params.montant,
     sens: 'sortant',
-    compteId: params.compteId,
   });
   await ajouterNotification({
-    titre: 'Transfert effectué',
-    message: `${params.montant.toLocaleString('fr-FR')} FCFA transféré à ${params.destinataire}. Réf: ${t.reference ?? ''}`,
-    icone: 'swap-horizontal-outline',
-    couleur: '#FF6F00',
+    titre: 'Retrait effectué',
+    message: `${params.montant.toLocaleString('fr-FR')} FCFA retirés via ${params.operateur} sur le ${params.telephone}. Réf: ${t.reference ?? ''}`,
+    icone: 'arrow-up-circle-outline',
+    couleur: '#E65100',
   });
   await envoyerNotifLocale({
-    titre: 'Transfert effectué',
-    message: `-${params.montant.toLocaleString('fr-FR')} FCFA → ${params.destinataire}`,
+    titre: 'Retrait effectué',
+    message: `-${params.montant.toLocaleString('fr-FR')} FCFA via ${params.operateur}`,
     canal: 'transactions',
   });
   return { succes: true, reference: t.reference ?? '' };
 }
 
-export async function effectuerDepotMobileMoney(params: {
-  operateur: string;
+export async function effectuerTransfertCompte(params: {
+  compteId: string;
+  destinataire: string;
   montant: number;
-  telephone: string;
+  frais: number;
+  motif: string;
 }): Promise<{ succes: boolean; reference: string }> {
-  // Ancienne signature sans compteId — dépôt sur le premier compte disponible
-  const comptes = await obtenirComptes();
-  const compteId = comptes[0]?.id ?? '';
-  return effectuerDepot({ ...params, compteId });
+  const total = params.montant + params.frais;
+  const t = await enregistrerMouvementCompte({
+    compteId: params.compteId,
+    libelle: `Transfert vers ${params.destinataire}${params.motif ? ' — ' + params.motif : ''}`,
+    montant: total,
+    sens: 'sortant',
+  });
+  await ajouterNotification({
+    titre: 'Transfert effectué',
+    message: `${params.montant.toLocaleString('fr-FR')} FCFA envoyés au ${params.destinataire}${params.motif ? ' — ' + params.motif : ''} (frais : ${params.frais.toLocaleString('fr-FR')} FCFA). Réf: ${t.reference ?? ''}`,
+    icone: 'swap-horizontal-outline',
+    couleur: '#FF6F00',
+  });
+  await envoyerNotifLocale({
+    titre: 'Transfert effectué',
+    message: `-${total.toLocaleString('fr-FR')} FCFA → ${params.destinataire}`,
+    canal: 'transactions',
+  });
+  return { succes: true, reference: t.reference ?? '' };
 }
 
 export async function calculerSoldeTotal(): Promise<number> {

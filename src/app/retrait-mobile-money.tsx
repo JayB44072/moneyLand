@@ -10,7 +10,7 @@ import { Image } from 'expo-image';
 import { Couleurs, DegradeVert } from '../constants/couleurs';
 import ChampSaisie from '../components/ChampSaisie';
 import BoutonPrincipal from '../components/BoutonPrincipal';
-import { obtenirComptes, mettreAJourSolde } from '../services/serviceComptes';
+import { obtenirComptes, effectuerRetrait } from '../services/serviceComptes';
 import type { Compte } from '../types';
 
 const { width } = require('react-native').Dimensions.get('window');
@@ -86,45 +86,6 @@ const OPERATEURS = [
   { id: 'orange', label: 'Orange Money',     Logo: LogoOrange },
 ];
 
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { Transaction } from '../types';
-
-async function effectuerRetrait(params: {
-  compteId: string;
-  operateur: string;
-  montant: number;
-  telephone: string;
-}): Promise<{ reference: string }> {
-  await new Promise(r => setTimeout(r, 1000));
-  await mettreAJourSolde(params.compteId, -params.montant);
-  const json = await AsyncStorage.getItem('@ml_transactions');
-  const toutes: Transaction[] = json ? JSON.parse(json) : [];
-  const ref = `REF-${Date.now()}`;
-  const t: Transaction = {
-    id: `txn-${Date.now()}`,
-    libelle: `Retrait Mobile Money ${params.operateur}`,
-    montant: params.montant,
-    sens: 'sortant',
-    compteId: params.compteId,
-    date: new Date().toISOString().split('T')[0],
-    statut: 'effectue',
-    reference: ref,
-  };
-  await AsyncStorage.setItem('@ml_transactions', JSON.stringify([t, ...toutes]));
-  // Notification
-  const notifJson = await AsyncStorage.getItem('@ml_notifs');
-  const notifs = notifJson ? JSON.parse(notifJson) : [];
-  notifs.unshift({
-    id: `notif-${Date.now()}`,
-    titre: 'Retrait effectué',
-    message: `${params.montant.toLocaleString('fr-FR')} FCFA retirés via ${params.operateur} sur le ${params.telephone}. Réf: ${ref}`,
-    date: new Date().toISOString(), lu: false,
-    icone: 'arrow-up-circle-outline', couleur: '#E65100',
-  });
-  await AsyncStorage.setItem('@ml_notifs', JSON.stringify(notifs));
-  return { reference: ref };
-}
-
 export default function EcranRetraitMobileMoney() {
   const router = useRouter();
   const { compteId: paramCompteId } = useLocalSearchParams<{ compteId?: string }>();
@@ -163,7 +124,7 @@ export default function EcranRetraitMobileMoney() {
     }
     setChargement(true);
     try {
-      const res = await effectuerRetrait({ compteId, operateur, montant: montantNum, telephone });
+      const res = await effectuerRetrait({ compteId, operateur: op.label, montant: montantNum, telephone });
       Alert.alert(
         'Retrait effectué',
         `${montant} FCFA ont été débités de votre compte.\n\nRéf : ${res.reference}`,

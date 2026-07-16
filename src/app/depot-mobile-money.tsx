@@ -136,7 +136,7 @@ export default function EcranDepotMobileMoney() {
     }
     setChargement(true);
     try {
-      const res = await effectuerDepot({ compteId, operateur, montant: montantNum, telephone });
+      const res = await effectuerDepot({ compteId, operateur: op.label, montant: montantNum, telephone });
       Alert.alert(
         'Dépôt effectué',
         `${montant} FCFA ont été crédités sur votre compte.\n\nRéf : ${res.reference}`,

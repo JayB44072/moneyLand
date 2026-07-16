@@ -5,7 +5,8 @@ import { Couleurs } from '../constants/couleurs';
 import EnTete from '../components/EnTete';
 import ChampSaisie from '../components/ChampSaisie';
 import BoutonPrincipal from '../components/BoutonPrincipal';
-import { demanderCredit, TYPES_CREDITS } from '../services/serviceCredits';
+import { demanderCredit, TYPES_CREDITS, TAUX_PAR_TYPE, calculerMensualite } from '../services/serviceCredits';
+import { formatMonnaie } from '../utils/formatMonnaie';
 import type { TypeCredit } from '../types';
 
 export default function EcranDemandeCredit() {
@@ -16,26 +17,39 @@ export default function EcranDemandeCredit() {
   const [motif, setMotif] = useState('');
   const [chargement, setChargement] = useState(false);
 
+  const montantNum = parseInt(montant.replace(/\s/g, ''), 10) || 0;
+  const dureeNum = parseInt(duree, 10) || 0;
+  const taux = TAUX_PAR_TYPE[type];
+  const mensualite = montantNum > 0 && dureeNum >= 1 ? calculerMensualite(montantNum, taux, dureeNum) : 0;
+
   async function soumettre() {
     if (!montant || !duree) {
       Alert.alert('Erreur', 'Veuillez renseigner tous les champs obligatoires.');
+      return;
+    }
+    if (montantNum <= 0) {
+      Alert.alert('Erreur', 'Montant invalide.');
+      return;
+    }
+    if (dureeNum < 1) {
+      Alert.alert('Erreur', 'La durée minimum est de 1 mois.');
       return;
     }
     setChargement(true);
     try {
       const res = await demanderCredit({
         type,
-        montant: parseInt(montant.replace(/\s/g, ''), 10),
-        dureesMois: parseInt(duree, 10),
+        montant: montantNum,
+        dureesMois: dureeNum,
         motif,
       });
       Alert.alert(
         'Demande soumise',
-        `Votre demande de crédit a été enregistrée.\nRéférence : ${res.reference}`,
+        `Votre demande de crédit a été enregistrée.\nRéférence : ${res.reference}\n\nElle sera examinée sous peu — vous serez notifié dès l'approbation et le versement sur votre compte.`,
         [{ text: 'OK', onPress: () => router.back() }]
       );
-    } catch {
-      Alert.alert('Erreur', 'La demande a échoué. Veuillez réessayer.');
+    } catch (e: any) {
+      Alert.alert('Erreur', e.message || 'La demande a échoué. Veuillez réessayer.');
     } finally {
       setChargement(false);
     }
@@ -54,6 +68,7 @@ export default function EcranDemandeCredit() {
               onPress={() => setType(t)}
             >
               <Text style={[styles.typeTexte, type === t && styles.typeTexteSelectionne]}>{t}</Text>
+              <Text style={[styles.typeTaux, type === t && styles.typeTexteSelectionne]}>{TAUX_PAR_TYPE[t]}%/an</Text>
             </TouchableOpacity>
           ))}
         </View>
@@ -63,9 +78,26 @@ export default function EcranDemandeCredit() {
         <ChampSaisie label="Durée (mois) *" icone="time-outline" value={duree} onChangeText={setDuree} keyboardType="numeric" />
         <ChampSaisie label="Motif / Objet du crédit" icone="document-text-outline" value={motif} onChangeText={setMotif} multiline />
 
+        {mensualite > 0 && (
+          <View style={styles.simulation}>
+            <View style={styles.simLigne}>
+              <Text style={styles.simLabel}>Taux appliqué ({type})</Text>
+              <Text style={styles.simValeur}>{taux}% /an</Text>
+            </View>
+            <View style={styles.simLigne}>
+              <Text style={styles.simLabel}>Mensualité estimée</Text>
+              <Text style={styles.simValeur}>{formatMonnaie(mensualite)}</Text>
+            </View>
+            <View style={styles.simLigne}>
+              <Text style={styles.simLabel}>Total à rembourser</Text>
+              <Text style={[styles.simValeur, { color: Couleurs.primaire }]}>{formatMonnaie(mensualite * dureeNum)}</Text>
+            </View>
+          </View>
+        )}
+
         <View style={styles.infoBulle}>
           <Text style={styles.infoBulleTexte}>
-            Taux d'intérêt à partir de 8% /an. Réponse sous 48h ouvrées.
+            Taux d'intérêt à partir de 8% /an selon le type de crédit. Une fois approuvé, le montant est versé directement sur votre compte.
           </Text>
         </View>
 
@@ -87,10 +119,18 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: Couleurs.bordure,
     backgroundColor: Couleurs.blanc,
+    alignItems: 'center',
   },
   typeSelectionne: { borderColor: Couleurs.primaire, backgroundColor: '#E8F5E9' },
   typeTexte: { fontSize: 13, color: Couleurs.texteSecondaire, fontWeight: '600' },
+  typeTaux: { fontSize: 10, color: '#AAA', marginTop: 1 },
   typeTexteSelectionne: { color: Couleurs.primaire },
+  simulation: {
+    backgroundColor: '#E8F5E9', borderRadius: 12, padding: 14, marginBottom: 16, gap: 8,
+  },
+  simLigne: { flexDirection: 'row', justifyContent: 'space-between' },
+  simLabel: { fontSize: 13, color: '#2E7D32' },
+  simValeur: { fontSize: 13, fontWeight: '700', color: '#1B5E20' },
   infoBulle: {
     backgroundColor: '#E3F2FD',
     borderRadius: 12,
