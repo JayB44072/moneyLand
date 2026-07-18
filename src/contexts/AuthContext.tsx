@@ -12,6 +12,8 @@ import { configurerNotifications } from '../services/serviceNotifications';
 const CLE_SESSION = '@moneyland_session';
 const CLE_BIO_PROPOSE = '@ml_bio_propose';
 const CLES_A_EFFACER = ['@ml_comptes', '@ml_transactions', '@ml_credits', '@ml_epargnes', '@ml_assurances', '@ml_notifs'];
+// Profil permanent par numéro — survit à la déconnexion
+const CLE_COMPTE = (tel: string) => `@ml_compte_${tel.replace(/\D/g, '')}`;
 
 interface ContexteAuth {
   utilisateur: Utilisateur | null;
@@ -95,28 +97,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const connecter = useCallback(async (telephone: string, motDePasse: string) => {
     if (motDePasse.length < 6) throw new Error('Mot de passe trop court (minimum 6 caractères)');
 
-    const json = await AsyncStorage.getItem(CLE_SESSION);
-    const userExistant: Utilisateur | null = json ? JSON.parse(json) : null;
+    const telNormalise = telephone.replace(/\D/g, '');
 
-    if (userExistant && userExistant.telephone.replace(/\D/g, '') === telephone.replace(/\D/g, '')) {
-      const ok = await verifierMotDePasse(telephone, motDePasse);
-      if (!ok) throw new Error('Mot de passe incorrect');
-      setUtilisateur(userExistant);
-      await configurerNotifications();
-      await proposerBiometrie(userExistant.prenom);
-      return;
-    }
+    // Cherche le profil permanent enregistré pour ce numéro
+    const jsonCompte = await AsyncStorage.getItem(CLE_COMPTE(telNormalise));
+    if (!jsonCompte) throw new Error('Aucun compte trouvé pour ce numéro. Veuillez vous inscrire.');
 
-    if (userExistant) {
-      const ok = await verifierMotDePasse(userExistant.telephone, motDePasse);
-      if (!ok) throw new Error('Numéro ou mot de passe incorrect');
-      setUtilisateur(userExistant);
-      await configurerNotifications();
-      await proposerBiometrie(userExistant.prenom);
-      return;
-    }
+    const user: Utilisateur = JSON.parse(jsonCompte);
+    const ok = await verifierMotDePasse(telNormalise, motDePasse);
+    if (!ok) throw new Error('Mot de passe incorrect');
 
-    throw new Error('Aucun compte trouvé. Veuillez vous inscrire.');
+    // Restaure la session et les données financières de cet utilisateur
+    await AsyncStorage.setItem(CLE_SESSION, JSON.stringify(user));
+    setUtilisateur(user);
+    await configurerNotifications();
+    await proposerBiometrie(user.prenom);
   }, []);
 
   const inscrire = useCallback(async (donnees: DonneesInscription) => {
@@ -136,9 +131,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       soldeTotal: 0,
     };
 
+    const telNormalise = donnees.telephone.replace(/\D/g, '');
     await Promise.all([
       AsyncStorage.setItem(CLE_SESSION, JSON.stringify(user)),
-      stockerMotDePasse(donnees.telephone, donnees.motDePasse),
+      AsyncStorage.setItem(CLE_COMPTE(telNormalise), JSON.stringify(user)),
+      stockerMotDePasse(telNormalise, donnees.motDePasse),
     ]);
 
     const notifBienvenue = [{
@@ -166,7 +163,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const mettreAJourProfil = useCallback(async (champs: Partial<Pick<Utilisateur, 'prenom' | 'nom' | 'email'>>) => {
     if (!utilisateur) return;
     const mis = { ...utilisateur, ...champs };
-    await AsyncStorage.setItem(CLE_SESSION, JSON.stringify(mis));
+    const telNormalise = utilisateur.telephone.replace(/\D/g, '');
+    await Promise.all([
+      AsyncStorage.setItem(CLE_SESSION, JSON.stringify(mis)),
+      AsyncStorage.setItem(CLE_COMPTE(telNormalise), JSON.stringify(mis)),
+    ]);
     setUtilisateur(mis);
   }, [utilisateur]);
 
