@@ -9,7 +9,7 @@ import {
   Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Couleurs } from '../constants/couleurs';
+import { useTheme } from '../contexts/ThemeContext';
 
 interface Props extends TextInputProps {
   label: string;
@@ -29,19 +29,24 @@ export default function ChampSaisie({
   onBlur,
   ...rest
 }: Props) {
+  const { C } = useTheme();
   const [masque, setMasque] = useState(estMotDePasse);
   const inputRef = useRef<TextInput>(null);
 
   return (
     <View style={styles.conteneur}>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={[styles.label, { color: C.texteSecondaire }]}>{label}</Text>
 
-      <View style={[styles.champ, !!erreur && styles.champErreur]}>
+      <View style={[
+        styles.champ,
+        { backgroundColor: C.surface2, borderColor: C.bordure },
+        !!erreur && { borderColor: C.erreur },
+      ]}>
         {icone && (
           <Ionicons
             name={icone}
             size={20}
-            color="#AAAAAA"
+            color={C.texteFaible}
             style={{ marginRight: 10 }}
           />
         )}
@@ -53,12 +58,12 @@ export default function ChampSaisie({
           onFocus={onFocus}
           onBlur={onBlur}
           secureTextEntry={masque}
-          placeholderTextColor="#CCCCCC"
+          placeholderTextColor={C.texteFaible}
           underlineColorAndroid="transparent"
           {...rest}
-          cursorColor={Couleurs.primaire}
-          selectionColor={Couleurs.primaire}
-          style={styles.input}
+          cursorColor={C.primaire}
+          selectionColor={C.primaire}
+          style={[styles.input, { color: C.texte }]}
         />
 
         {estMotDePasse && (
@@ -71,13 +76,13 @@ export default function ChampSaisie({
             <Ionicons
               name={masque ? 'eye-off-outline' : 'eye-outline'}
               size={20}
-              color="#AAAAAA"
+              color={C.texteFaible}
             />
           </TouchableOpacity>
         )}
       </View>
 
-      {!!erreur && <Text style={styles.erreur}>{erreur}</Text>}
+      {!!erreur && <Text style={[styles.erreur, { color: C.erreur }]}>{erreur}</Text>}
     </View>
   );
 }
@@ -89,32 +94,24 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#555555',
     marginBottom: 8,
   },
   champ: {
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1.5,
-    borderColor: '#DDDDDD',
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 5,
-    backgroundColor: '#FAFAFA',
-  },
-  champErreur: {
-    borderColor: Couleurs.erreur,
   },
   input: {
     flex: 1,
     height: 40,
     fontSize: 15,
-    color: '#111111',
     padding: 0,
     margin: 0,
   },
   erreur: {
-    color: '#D32F2F',
     fontSize: 12,
     marginTop: 4,
     marginLeft: 4,

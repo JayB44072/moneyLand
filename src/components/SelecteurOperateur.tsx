@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
-import { Couleurs } from '../constants/couleurs';
+import { useTheme, PaletteTheme } from '../contexts/ThemeContext';
 
 export type Operateur = 'MTN' | 'ORANGE';
 
@@ -20,6 +20,9 @@ interface Props {
 }
 
 export default function SelecteurOperateur({ valeur, onChange }: Props) {
+  const { C } = useTheme();
+  const s = React.useMemo(() => creerStyles(C), [C]);
+
   return (
     <View style={s.rangee}>
       {OPERATEURS.map(op => (
@@ -30,9 +33,9 @@ export default function SelecteurOperateur({ valeur, onChange }: Props) {
           activeOpacity={0.8}
         >
           <Image source={op.id === 'MTN' ? MTN_LOGO : ORANGE_LOGO} style={s.logo} contentFit="contain" />
-          <Text style={[s.nom, valeur === op.id && { color: Couleurs.primaire }]}>{op.nom}</Text>
+          <Text style={[s.nom, valeur === op.id && { color: C.primaire }]}>{op.nom}</Text>
           {valeur === op.id && (
-            <Ionicons name="checkmark-circle" size={18} color={Couleurs.primaire} style={s.check} />
+            <Ionicons name="checkmark-circle" size={18} color={C.primaire} style={s.check} />
           )}
         </TouchableOpacity>
       ))}
@@ -54,14 +57,16 @@ export function instructionsOperateur(op: Operateur) {
     : 'Sélectionnez "Paiement marchand" → entrez le code Moneyland et le montant';
 }
 
-const s = StyleSheet.create({
-  rangee: { flexDirection: 'row', gap: 10, marginBottom: 16 },
-  carte: {
-    flex: 1, backgroundColor: '#fff', borderRadius: 14, padding: 14,
-    alignItems: 'center', borderWidth: 2, borderColor: 'transparent', gap: 6,
-  },
-  carteSel: { borderColor: Couleurs.primaire, backgroundColor: '#F0F9F0' },
-  logo: { width: 60, height: 40 },
-  nom: { fontSize: 12, fontWeight: '700', color: '#555' },
-  check: { position: 'absolute', top: 8, right: 8 },
-});
+function creerStyles(C: PaletteTheme) {
+  return StyleSheet.create({
+    rangee: { flexDirection: 'row', gap: 10, marginBottom: 16 },
+    carte: {
+      flex: 1, backgroundColor: C.surface, borderRadius: 14, padding: 14,
+      alignItems: 'center', borderWidth: 2, borderColor: 'transparent', gap: 6,
+    },
+    carteSel: { borderColor: C.primaire, backgroundColor: C.primaire + '12' },
+    logo: { width: 60, height: 40 },
+    nom: { fontSize: 12, fontWeight: '700', color: C.texteSecondaire },
+    check: { position: 'absolute', top: 8, right: 8 },
+  });
+}

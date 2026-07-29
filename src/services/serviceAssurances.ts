@@ -68,6 +68,51 @@ export async function souscrireAssurance(params: {
   return { succes: true, numeroPolice };
 }
 
+// Souscription à formule fixe (Basique/Standard/Premium) — débite réellement le compte.
+export async function souscrireAssuranceFormule(params: {
+  type: TypeAssurance;
+  formule: string;
+  primeMensuelle: number;
+  compteId: string;
+}): Promise<{ succes: boolean; numeroPolice: string }> {
+  if (params.primeMensuelle <= 0) throw new Error('Prime invalide');
+
+  const existantes = await obtenirAssurances();
+  if (existantes.some(a => a.type === params.type && a.statut === 'active')) {
+    throw new Error(`Vous avez déjà une assurance ${params.type} active.`);
+  }
+
+  // Paiement de la première prime — échoue si solde insuffisant (propage l'erreur à l'appelant)
+  await enregistrerMouvementCompte({
+    compteId: params.compteId,
+    libelle: `Prime assurance ${params.type} (${params.formule})`,
+    montant: params.primeMensuelle,
+    sens: 'sortant',
+  });
+
+  const maintenant = new Date();
+  const dateFin = new Date(maintenant);
+  dateFin.setFullYear(dateFin.getFullYear() + 1);
+
+  const numeroPolice = `${params.type.substring(0, 3).toUpperCase()}-ML-${Date.now()}`;
+
+  const nouvelle: Assurance = {
+    id: numeroPolice,
+    type: params.type,
+    numeroPolice,
+    montantCouverture: 0,
+    primeMensuelle: params.primeMensuelle,
+    dateDebut: maintenant.toISOString(),
+    dateFin: dateFin.toISOString(),
+    statut: 'active',
+  };
+
+  await AsyncStorage.setItem(CLE, JSON.stringify([...existantes, nouvelle]));
+
+  await ajouterNotifAssurance(params.type, numeroPolice, params.primeMensuelle);
+  return { succes: true, numeroPolice };
+}
+
 async function ajouterNotifAssurance(type: string, police: string, prime: number) {
   try {
     const json = await AsyncStorage.getItem('@ml_notifs');

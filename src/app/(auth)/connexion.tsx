@@ -14,7 +14,8 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { Couleurs, DegradeVert } from '../../constants/couleurs';
+import { DegradeVert } from '../../constants/couleurs';
+import { useTheme, PaletteTheme } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
 import ChampSaisie from '../../components/ChampSaisie';
 import BoutonPrincipal from '../../components/BoutonPrincipal';
@@ -38,21 +39,27 @@ function validerTelephoneLocal(tel: string): boolean {
   return c.length === 9 && /^[6-9]/.test(c);
 }
 
-
 export default function EcranConnexion() {
   const router = useRouter();
+  const { C } = useTheme();
+  const styles = React.useMemo(() => creerStyles(C), [C]);
   const { connecter, connecterBiometrie } = useAuth();
   const [telephone, setTelephone] = useState('');
   const [motDePasse, setMotDePasse] = useState('');
   const [chargement, setChargement] = useState(false);
   const [erreurs, setErreurs] = useState<{ identifiant?: string; motDePasse?: string }>({});
   const [bioDispo, setBioDispo] = useState(false);
+  const autoTente = useRef(false);
 
   useEffect(() => {
     biometrieDisponible().then(async dispo => {
       if (!dispo) return;
       const actif = await getBiometrieActivee();
       setBioDispo(actif);
+      if (actif && !autoTente.current) {
+        autoTente.current = true;
+        gererBiometrie(true);
+      }
     });
   }, []);
 
@@ -90,11 +97,11 @@ export default function EcranConnexion() {
     }
   }
 
-  async function gererBiometrie() {
+  async function gererBiometrie(silencieux = false) {
     setChargement(true);
     try {
       const ok = await connecterBiometrie();
-      if (!ok) Alert.alert('Échec', 'Authentification biométrique échouée.');
+      if (!ok && !silencieux) Alert.alert('Échec', 'Authentification biométrique échouée.');
     } finally {
       setChargement(false);
     }
@@ -102,8 +109,6 @@ export default function EcranConnexion() {
 
   return (
     <View style={styles.conteneur}>
-
-      {/* ── Section verte en position absolue — jamais affectée par le clavier ── */}
       <LinearGradient colors={DegradeVert} style={styles.fondVert}>
         <Animated.View style={[styles.formeDecor1, {
           opacity: cercle1Anim.interpolate({ inputRange: [0, 1], outputRange: [0, 0.12] }),
@@ -134,7 +139,6 @@ export default function EcranConnexion() {
         </Animated.View>
       </LinearGradient>
 
-      {/* ── Carte blanche — View simple (pas Animated pour éviter bug TextInput Android) ── */}
       <View style={styles.carte}>
         <ScrollView
           showsVerticalScrollIndicator={false}
@@ -143,19 +147,18 @@ export default function EcranConnexion() {
           contentContainerStyle={styles.scrollContenu}
         >
           <View style={styles.poignee} />
-
           <Text style={styles.titre}>Connexion</Text>
           <Text style={styles.sousTitre}>Accédez à votre espace membre</Text>
 
           <ChampSaisie
-              label="Numéro de téléphone"
-              icone="call-outline"
-              value={telephone}
-              onChangeText={v => { setTelephone(formaterTelephone(v)); setErreurs(e => ({ ...e, identifiant: undefined })); }}
-              keyboardType="phone-pad"
-              erreur={erreurs.identifiant}
-              placeholder="6 XX XX XX XX"
-            />
+            label="Numéro de téléphone"
+            icone="call-outline"
+            value={telephone}
+            onChangeText={v => { setTelephone(formaterTelephone(v)); setErreurs(e => ({ ...e, identifiant: undefined })); }}
+            keyboardType="phone-pad"
+            erreur={erreurs.identifiant}
+            placeholder="6 XX XX XX XX"
+          />
 
           <ChampSaisie
             label="Mot de passe"
@@ -166,10 +169,7 @@ export default function EcranConnexion() {
             erreur={erreurs.motDePasse}
           />
 
-          <TouchableOpacity
-            onPress={() => router.push('/(auth)/oubli-mdp')}
-            style={styles.lienMdp}
-          >
+          <TouchableOpacity onPress={() => router.push('/(auth)/oubli-mdp')} style={styles.lienMdp}>
             <Text style={styles.texteOubli}>Mot de passe oublié ?</Text>
           </TouchableOpacity>
 
@@ -181,8 +181,8 @@ export default function EcranConnexion() {
           />
 
           {bioDispo && (
-            <TouchableOpacity style={styles.boutonBio} onPress={gererBiometrie} disabled={chargement}>
-              <Ionicons name="finger-print-outline" size={22} color={Couleurs.primaire} />
+            <TouchableOpacity style={styles.boutonBio} onPress={() => gererBiometrie(false)} disabled={chargement}>
+              <Ionicons name="finger-print-outline" size={22} color={C.primaire} />
               <Text style={styles.texteBio}>Connexion biométrique</Text>
             </TouchableOpacity>
           )}
@@ -193,10 +193,7 @@ export default function EcranConnexion() {
             <View style={styles.ligneSep} />
           </View>
 
-          <TouchableOpacity
-            onPress={() => router.push('/(auth)/inscription')}
-            style={styles.boutonInscription}
-          >
+          <TouchableOpacity onPress={() => router.push('/(auth)/inscription')} style={styles.boutonInscription}>
             <Text style={styles.texteInscription}>
               Pas encore membre ?{' '}
               <Text style={styles.texteInscriptionAccent}>Créer un compte</Text>
@@ -210,101 +207,69 @@ export default function EcranConnexion() {
   );
 }
 
-const styles = StyleSheet.create({
-  conteneur: {
-    flex: 1,
-    backgroundColor: Couleurs.primaire,
-  },
+function creerStyles(C: PaletteTheme) {
+  return StyleSheet.create({
+    conteneur: { flex: 1, backgroundColor: C.primaire },
 
-  // Vert fixe — hauteur en pixels absolus, jamais recalculée
-  fondVert: {
-    height: HAUT_VERT,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingTop: Platform.OS === 'ios' ? 36 : 24,
-    overflow: 'hidden',
-  },
+    fondVert: {
+      height: HAUT_VERT,
+      justifyContent: 'center',
+      alignItems: 'center',
+      paddingTop: Platform.OS === 'ios' ? 36 : 24,
+      overflow: 'hidden',
+    },
 
-  formeDecor1: {
-    position: 'absolute', width: 280, height: 280, borderRadius: 140,
-    backgroundColor: '#FFFFFF', top: -80, right: -60,
-  },
-  formeDecor2: {
-    position: 'absolute', width: 200, height: 200, borderRadius: 100,
-    backgroundColor: '#FFFFFF', bottom: -60, left: -40,
-  },
-  formeDecor3: {
-    position: 'absolute', width: 120, height: 120, borderRadius: 60,
-    backgroundColor: '#FFFFFF', top: 20, left: 30,
-  },
-  formeDecor4: {
-    position: 'absolute', width: 160, height: 160, borderRadius: 80,
-    backgroundColor: '#FFFFFF', bottom: 10, right: 20,
-  },
+    formeDecor1: { position: 'absolute', width: 280, height: 280, borderRadius: 140, backgroundColor: '#FFFFFF', top: -80, right: -60 },
+    formeDecor2: { position: 'absolute', width: 200, height: 200, borderRadius: 100, backgroundColor: '#FFFFFF', bottom: -60, left: -40 },
+    formeDecor3: { position: 'absolute', width: 120, height: 120, borderRadius: 60, backgroundColor: '#FFFFFF', top: 20, left: 30 },
+    formeDecor4: { position: 'absolute', width: 160, height: 160, borderRadius: 80, backgroundColor: '#FFFFFF', bottom: 10, right: 20 },
 
-  zoneHaut: {
-    alignItems: 'center',
-    paddingHorizontal: 24,
-  },
-  logoConteneur: {
-    width: 70, height: 70, borderRadius: 35,
-    overflow: 'hidden', marginBottom: 6,
-    borderWidth: 2, borderColor: 'rgba(255,255,255,0.5)',
-    backgroundColor: Couleurs.blanc,
-  },
-  logo: { width: '100%', height: '100%' },
-  nomApp: {
-    color: Couleurs.blanc, fontSize: 14,
-    fontWeight: '800', letterSpacing: 2, marginBottom: 4,
-  },
-  slogan: {
-    color: 'rgba(255,255,255,0.82)', fontSize: 11,
-    textAlign: 'center', fontStyle: 'italic',
-    lineHeight: 16, paddingHorizontal: 16,
-  },
+    zoneHaut: { alignItems: 'center', paddingHorizontal: 24 },
+    logoConteneur: {
+      width: 70, height: 70, borderRadius: 35,
+      overflow: 'hidden', marginBottom: 6,
+      borderWidth: 2, borderColor: 'rgba(255,255,255,0.5)',
+      backgroundColor: '#fff',
+    },
+    logo: { width: '100%', height: '100%' },
+    nomApp: { color: '#fff', fontSize: 14, fontWeight: '800', letterSpacing: 2, marginBottom: 4 },
+    slogan: { color: 'rgba(255,255,255,0.82)', fontSize: 11, textAlign: 'center', fontStyle: 'italic', lineHeight: 16, paddingHorizontal: 16 },
 
-  // Carte — prend tout l'espace restant, déborde vers le bas (le scroll gère)
-  carte: {
-    flex: 1,
-    backgroundColor: Couleurs.blanc,
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
-    marginTop: -20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    elevation: 12,
-  },
-  scrollContenu: {
-    paddingHorizontal: 28,
-    paddingBottom: 20,
-  },
-  poignee: {
-    width: 40, height: 4, borderRadius: 2,
-    backgroundColor: '#E0E0E0', alignSelf: 'center',
-    marginTop: 10, marginBottom: 16,
-  },
-  titre: { fontSize: 22, fontWeight: '800', color: Couleurs.texte, marginBottom: 2 },
-  sousTitre: { fontSize: 13, color: Couleurs.texteSecondaire, marginBottom: 18 },
-  lienMdp: { alignSelf: 'flex-end', marginBottom: 16, marginTop: -4 },
-  texteOubli: { color: Couleurs.accent, fontSize: 13, fontWeight: '600' },
-  bouton: { marginBottom: 14 },
-  separateur: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
-  ligneSep: { flex: 1, height: 1, backgroundColor: '#EBEBEB' },
-  texteSep: { marginHorizontal: 12, color: Couleurs.texteSecondaire, fontSize: 13 },
-  boutonInscription: {
-    alignItems: 'center', paddingVertical: 12,
-    borderRadius: 12, borderWidth: 1.5,
-    borderColor: Couleurs.primaire, marginBottom: 12,
-  },
-  texteInscription: { fontSize: 14, color: Couleurs.texteSecondaire },
-  texteInscriptionAccent: { color: Couleurs.primaire, fontWeight: '700' },
-  footer: { textAlign: 'center', color: '#BDBDBD', fontSize: 11 },
-  boutonBio: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10,
-    borderWidth: 1.5, borderColor: Couleurs.primaire, borderRadius: 12,
-    paddingVertical: 12, marginBottom: 14, backgroundColor: '#F0F9F0',
-  },
-  texteBio: { color: Couleurs.primaire, fontSize: 14, fontWeight: '600' },
-});
+    carte: {
+      flex: 1,
+      backgroundColor: C.surface,
+      borderTopLeftRadius: 30,
+      borderTopRightRadius: 30,
+      marginTop: -20,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: -4 },
+      shadowOpacity: 0.08,
+      shadowRadius: 16,
+      elevation: 12,
+    },
+    scrollContenu: { paddingHorizontal: 28, paddingBottom: 20 },
+    poignee: { width: 40, height: 4, borderRadius: 2, backgroundColor: C.bordure, alignSelf: 'center', marginTop: 10, marginBottom: 16 },
+    titre: { fontSize: 22, fontWeight: '800', color: C.texte, marginBottom: 2 },
+    sousTitre: { fontSize: 13, color: C.texteSecondaire, marginBottom: 18 },
+    lienMdp: { alignSelf: 'flex-end', marginBottom: 16, marginTop: -4 },
+    texteOubli: { color: C.accent, fontSize: 13, fontWeight: '600' },
+    bouton: { marginBottom: 14 },
+    separateur: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
+    ligneSep: { flex: 1, height: 1, backgroundColor: C.bordure },
+    texteSep: { marginHorizontal: 12, color: C.texteSecondaire, fontSize: 13 },
+    boutonInscription: {
+      alignItems: 'center', paddingVertical: 12,
+      borderRadius: 12, borderWidth: 1.5,
+      borderColor: C.primaire, marginBottom: 12,
+    },
+    texteInscription: { fontSize: 14, color: C.texteSecondaire },
+    texteInscriptionAccent: { color: C.primaire, fontWeight: '700' },
+    footer: { textAlign: 'center', color: C.texteFaible, fontSize: 11 },
+    boutonBio: {
+      flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10,
+      borderWidth: 1.5, borderColor: C.primaire, borderRadius: 12,
+      paddingVertical: 12, marginBottom: 14, backgroundColor: C.primaire + '10',
+    },
+    texteBio: { color: C.primaire, fontSize: 14, fontWeight: '600' },
+  });
+}

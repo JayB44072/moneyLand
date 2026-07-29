@@ -3,7 +3,7 @@ import {
   View, Text, Modal, TouchableOpacity, FlatList,
   StyleSheet,
 } from 'react-native';
-import { Couleurs } from '../constants/couleurs';
+import { useTheme, PaletteTheme } from '../contexts/ThemeContext';
 
 const ITEM_H = 44;
 
@@ -23,9 +23,11 @@ interface ColonneProps {
   items: string[];
   selectionne: number;
   onSelect: (i: number) => void;
+  C: PaletteTheme;
 }
 
-function Colonne({ titre, items, selectionne, onSelect }: ColonneProps) {
+function Colonne({ titre, items, selectionne, onSelect, C }: ColonneProps) {
+  const col = React.useMemo(() => creerColStyles(C), [C]);
   return (
     <View style={col.conteneur}>
       <Text style={col.titre}>{titre}</Text>
@@ -50,41 +52,6 @@ function Colonne({ titre, items, selectionne, onSelect }: ColonneProps) {
   );
 }
 
-const col = StyleSheet.create({
-  conteneur: { flex: 1 },
-  titre: {
-    textAlign: 'center',
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#888',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F0F0F0',
-  },
-  item: {
-    height: ITEM_H,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 4,
-  },
-  itemActif: {
-    backgroundColor: '#F0F8F0',
-    borderRadius: 8,
-  },
-  texte: {
-    fontSize: 14,
-    color: '#888888',
-    textAlign: 'center',
-  },
-  texteActif: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: Couleurs.primaire,
-  },
-});
-
 interface Props {
   visible: boolean;
   onFermer: () => void;
@@ -92,6 +59,8 @@ interface Props {
 }
 
 export default function SelecteurDate({ visible, onFermer, onValider }: Props) {
+  const { C } = useTheme();
+  const s = React.useMemo(() => creerStyles(C), [C]);
   const [jour, setJour] = useState(0);
   const [mois, setMois] = useState(0);
   const [anneeIdx, setAnneeIdx] = useState(25);
@@ -111,48 +80,29 @@ export default function SelecteurDate({ visible, onFermer, onValider }: Props) {
       animationType="slide"
       onRequestClose={onFermer}
     >
-      <View style={styles.fond}>
-        <TouchableOpacity style={styles.fondTouchable} onPress={onFermer} />
-        <View style={styles.carte}>
-
-          {/* En-tête */}
-          <View style={styles.entete}>
-            <TouchableOpacity onPress={onFermer} style={styles.btnAction}>
-              <Text style={styles.txtAnnuler}>Annuler</Text>
+      <View style={s.fond}>
+        <TouchableOpacity style={s.fondTouchable} onPress={onFermer} />
+        <View style={s.carte}>
+          <View style={s.entete}>
+            <TouchableOpacity onPress={onFermer} style={s.btnAction}>
+              <Text style={s.txtAnnuler}>Annuler</Text>
             </TouchableOpacity>
-            <Text style={styles.titre}>Date de naissance</Text>
-            <TouchableOpacity onPress={valider} style={styles.btnAction}>
-              <Text style={styles.txtValider}>Valider</Text>
+            <Text style={s.titre}>Date de naissance</Text>
+            <TouchableOpacity onPress={valider} style={s.btnAction}>
+              <Text style={s.txtValider}>Valider</Text>
             </TouchableOpacity>
           </View>
 
-          {/* Colonnes */}
-          <View style={styles.colonnes}>
-            <Colonne
-              titre="Jour"
-              items={JOURS}
-              selectionne={jour}
-              onSelect={setJour}
-            />
-            <View style={styles.separateur} />
-            <Colonne
-              titre="Mois"
-              items={MOIS}
-              selectionne={mois}
-              onSelect={setMois}
-            />
-            <View style={styles.separateur} />
-            <Colonne
-              titre="Année"
-              items={ANNEES}
-              selectionne={anneeIdx}
-              onSelect={setAnneeIdx}
-            />
+          <View style={s.colonnes}>
+            <Colonne titre="Jour"  items={JOURS}  selectionne={jour}     onSelect={setJour}     C={C} />
+            <View style={s.separateur} />
+            <Colonne titre="Mois"  items={MOIS}   selectionne={mois}     onSelect={setMois}     C={C} />
+            <View style={s.separateur} />
+            <Colonne titre="Année" items={ANNEES} selectionne={anneeIdx} onSelect={setAnneeIdx} C={C} />
           </View>
 
-          {/* Aperçu */}
-          <View style={styles.apercu}>
-            <Text style={styles.apercuTexte}>
+          <View style={s.apercu}>
+            <Text style={s.apercuTexte}>
               {JOURS[jour]} / {String(mois + 1).padStart(2, '0')} / {ANNEES[anneeIdx]}
             </Text>
           </View>
@@ -162,64 +112,40 @@ export default function SelecteurDate({ visible, onFermer, onValider }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  fond: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  fondTouchable: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.45)',
-  },
-  carte: {
-    backgroundColor: '#fff',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    maxHeight: '70%',
-  },
-  entete: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F0F0F0',
-  },
-  titre: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#111',
-  },
-  btnAction: { padding: 4, minWidth: 64 },
-  txtAnnuler: { fontSize: 15, color: '#888' },
-  txtValider: {
-    fontSize: 15,
-    color: Couleurs.primaire,
-    fontWeight: '700',
-    textAlign: 'right',
-  },
-  colonnes: {
-    flexDirection: 'row',
-    height: 220,
-    paddingHorizontal: 8,
-    paddingVertical: 8,
-  },
-  separateur: {
-    width: 1,
-    backgroundColor: '#F0F0F0',
-    marginVertical: 8,
-  },
-  apercu: {
-    alignItems: 'center',
-    paddingVertical: 14,
-    borderTopWidth: 1,
-    borderTopColor: '#F0F0F0',
-  },
-  apercuTexte: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: Couleurs.primaire,
-    letterSpacing: 1,
-  },
-});
+function creerColStyles(C: PaletteTheme) {
+  return StyleSheet.create({
+    conteneur: { flex: 1 },
+    titre: {
+      textAlign: 'center', fontSize: 11, fontWeight: '700',
+      color: C.texteSecondaire, textTransform: 'uppercase', letterSpacing: 0.5,
+      paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: C.bordure,
+    },
+    item: { height: ITEM_H, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 4 },
+    itemActif: { backgroundColor: C.primaire + '15', borderRadius: 8 },
+    texte: { fontSize: 14, color: C.texteSecondaire, textAlign: 'center' },
+    texteActif: { fontSize: 15, fontWeight: '700', color: C.primaire },
+  });
+}
+
+function creerStyles(C: PaletteTheme) {
+  return StyleSheet.create({
+    fond: { flex: 1, justifyContent: 'flex-end' },
+    fondTouchable: { flex: 1, backgroundColor: C.overlay },
+    carte: { backgroundColor: C.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: '70%' },
+    entete: {
+      flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+      paddingHorizontal: 20, paddingVertical: 16,
+      borderBottomWidth: 1, borderBottomColor: C.bordure,
+    },
+    titre: { fontSize: 16, fontWeight: '700', color: C.texte },
+    btnAction: { padding: 4, minWidth: 64 },
+    txtAnnuler: { fontSize: 15, color: C.texteSecondaire },
+    txtValider: { fontSize: 15, color: C.primaire, fontWeight: '700', textAlign: 'right' },
+    colonnes: {
+      flexDirection: 'row', height: 220, paddingHorizontal: 8, paddingVertical: 8,
+    },
+    separateur: { width: 1, backgroundColor: C.bordure, marginVertical: 8 },
+    apercu: { alignItems: 'center', paddingVertical: 14, borderTopWidth: 1, borderTopColor: C.bordure },
+    apercuTexte: { fontSize: 18, fontWeight: '700', color: C.primaire, letterSpacing: 1 },
+  });
+}

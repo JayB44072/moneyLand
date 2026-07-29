@@ -5,6 +5,8 @@ import * as SplashScreen from 'expo-splash-screen';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '../contexts/AuthContext';
+import { ThemeProvider } from '../contexts/ThemeContext';
+import { LangueProvider } from '../contexts/LangueContext';
 import ChargementIndicateur from '../components/ChargementIndicateur';
 import { configurerNotifications } from '../services/serviceNotifications';
 
@@ -42,6 +44,8 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
+        <ThemeProvider>
+        <LangueProvider>
         <AuthProvider>
           <GardeAuth />
           <StatusBar style="auto" />
@@ -49,27 +53,78 @@ export default function RootLayout() {
             <Stack.Screen name="(auth)" />
             <Stack.Screen name="(tabs)" />
             <Stack.Screen
-              name="transfert"
+              name="(paiements)/transfert"
               options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
             />
             <Stack.Screen
-              name="notifications"
+              name="(notifications)/notifications"
               options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
             />
-            <Stack.Screen name="historique-transferts" />
-            <Stack.Screen name="detail-compte" />
-            <Stack.Screen name="ouverture-compte" />
-            <Stack.Screen name="demande-credit" />
-            <Stack.Screen name="suivi-credit" />
-            <Stack.Screen name="assurances" />
-            <Stack.Screen name="souscription-assurance" />
-            <Stack.Screen name="depot-epargne" />
-            <Stack.Screen name="retrait-epargne" />
-            <Stack.Screen name="parametres" />
-            <Stack.Screen name="depot-mobile-money" />
-            <Stack.Screen name="retrait-mobile-money" />
+            <Stack.Screen name="(notifications)/notifications-detail" />
+            {/* Comptes */}
+            <Stack.Screen name="(comptes)/historique-transferts" />
+            <Stack.Screen name="(comptes)/detail-compte" />
+            <Stack.Screen name="(comptes)/ouverture-compte" />
+            {/* Crédits */}
+            <Stack.Screen name="(credits)/demande-credit" />
+            <Stack.Screen name="(credits)/suivi-credit" />
+            {/* Assurances */}
+            <Stack.Screen name="(assurances)/assurances" />
+            <Stack.Screen name="(assurances)/souscription-assurance" />
+            <Stack.Screen name="(assurances)/mon-assurance" />
+            <Stack.Screen name="(assurances)/declarer-sinistre" />
+            {/* Épargne */}
+            <Stack.Screen name="(epargne)/depot-epargne" />
+            <Stack.Screen name="(epargne)/retrait-epargne" />
+            {/* Paiements */}
+            <Stack.Screen name="(paiements)/depot-mobile-money" />
+            <Stack.Screen name="(paiements)/retrait-mobile-money" />
+            <Stack.Screen name="(paiements)/creation-tontine" />
+            <Stack.Screen name="(paiements)/payer-qr" />
+            <Stack.Screen name="(paiements)/mon-qr-code" />
+            {/* Paramètres */}
+            <Stack.Screen name="(parametres)/parametres" />
+            <Stack.Screen name="(parametres)/informations-perso" />
+            <Stack.Screen name="(parametres)/securite" />
+            <Stack.Screen name="(parametres)/changer-mdp" />
+            <Stack.Screen name="(parametres)/definir-pin" />
+            <Stack.Screen name="(parametres)/config-biometrie" />
+            <Stack.Screen name="(parametres)/langues" />
+            <Stack.Screen name="(parametres)/prefs-appli" />
+            <Stack.Screen name="(parametres)/notifs-prefs" />
+            <Stack.Screen name="(parametres)/centre-aide" />
+            <Stack.Screen name="(parametres)/modifier-profil" />
+            {/* Collectes journalières */}
+            <Stack.Screen name="(collectes)/collectes" />
+            <Stack.Screen name="(collectes)/collectes-enregistrer" />
+            <Stack.Screen name="(collectes)/collectes-historique" />
+            <Stack.Screen name="(collectes)/collectes-detail" />
+            <Stack.Screen name="(collectes)/collectes-objectifs" />
+            <Stack.Screen name="(collectes)/collectes-calendrier" />
+            <Stack.Screen name="(collectes)/collectes-stats" />
+            <Stack.Screen name="(collectes)/collectes-params" />
+            {/* Parts sociales */}
+            <Stack.Screen name="(parts)/parts-sociales" />
+            <Stack.Screen name="(parts)/parts-souscrire" />
+            <Stack.Screen name="(parts)/parts-historique" />
+            <Stack.Screen name="(parts)/parts-detail-souscription" />
+            <Stack.Screen name="(parts)/parts-dividendes" />
+            <Stack.Screen name="(parts)/parts-detail-dividende" />
+            <Stack.Screen name="(parts)/parts-attestation" />
+            <Stack.Screen name="(parts)/parts-evolution" />
+            {/* Fonds de solidarité */}
+            <Stack.Screen name="(fonds)/fonds-solidarite" />
+            <Stack.Screen name="(fonds)/fonds-contribuer" />
+            <Stack.Screen name="(fonds)/fonds-historique" />
+            <Stack.Screen name="(fonds)/fonds-demande" />
+            <Stack.Screen name="(fonds)/fonds-mes-demandes" />
+            <Stack.Screen name="(fonds)/fonds-detail-demande" />
+            <Stack.Screen name="(fonds)/fonds-eligibilite" />
+            <Stack.Screen name="(fonds)/fonds-stats" />
           </Stack>
         </AuthProvider>
+        </LangueProvider>
+        </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

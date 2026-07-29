@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Couleurs } from '../constants/couleurs';
+import { useTheme } from '../contexts/ThemeContext';
 
 interface Props {
   titre: string;
@@ -15,24 +15,25 @@ interface Props {
 export default function EnTete({ titre, afficherRetour = false, actionDroite, transparent = false }: Props) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { C } = useTheme();
 
   return (
     <View
       style={[
         styles.conteneur,
         { paddingTop: insets.top + 8 },
-        !transparent && styles.fond,
+        !transparent && [styles.fond, { backgroundColor: C.entete }],
       ]}
     >
       <View style={styles.rangee}>
         {afficherRetour ? (
           <TouchableOpacity onPress={() => router.back()} style={styles.boutonRetour}>
-            <Ionicons name="arrow-back-outline" size={24} color={Couleurs.texte} />
+            <Ionicons name="arrow-back-outline" size={24} color={C.texte} />
           </TouchableOpacity>
         ) : (
           <View style={styles.placeholder} />
         )}
-        <Text style={styles.titre} numberOfLines={1}>
+        <Text style={[styles.titre, { color: C.texte }]} numberOfLines={1}>
           {titre}
         </Text>
         <View style={styles.placeholder}>{actionDroite}</View>
@@ -47,7 +48,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   fond: {
-    backgroundColor: Couleurs.blanc,
     ...Platform.select({
       ios: {
         shadowColor: '#000',
@@ -75,7 +75,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: 17,
     fontWeight: '700',
-    color: Couleurs.texte,
   },
   placeholder: {
     width: 40,

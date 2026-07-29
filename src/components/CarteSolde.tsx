@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import { Couleurs, DegradeVertClair } from '../constants/couleurs';
+import { DegradeVertClair } from '../constants/couleurs';
 import { formatMonnaie } from '../utils/formatMonnaie';
 import type { Compte } from '../types';
 
@@ -20,39 +20,35 @@ export default function CarteSolde({ compte, afficherSolde: afficherInitial = tr
       colors={DegradeVertClair}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
-      style={styles.carte}
+      style={s.carte}
     >
-      {/* En-tête */}
-      <View style={styles.entete}>
-        <Text style={styles.typeCarte}>{compte.type}</Text>
+      <View style={s.entete}>
+        <Text style={s.typeCarte}>{compte.type}</Text>
         <TouchableOpacity onPress={() => setAfficher(v => !v)}>
           <Ionicons
             name={afficher ? 'eye-outline' : 'eye-off-outline'}
             size={22}
-            color={Couleurs.blanc}
+            color="#fff"
           />
         </TouchableOpacity>
       </View>
 
-      {/* Numéro */}
-      <Text style={styles.numero}>{numeroMasque}</Text>
+      <Text style={s.numero}>{numeroMasque}</Text>
 
-      {/* Solde */}
-      <View style={styles.soldeConteneur}>
-        <Text style={styles.labelSolde}>Solde disponible</Text>
-        <Text style={styles.solde}>
+      <View style={s.soldeConteneur}>
+        <Text style={s.labelSolde}>Solde disponible</Text>
+        <Text style={s.solde}>
           {afficher ? formatMonnaie(compte.solde) : '••• ••• FCFA'}
         </Text>
       </View>
 
-      {/* Décorations */}
-      <View style={styles.cercle1} />
-      <View style={styles.cercle2} />
+      <View style={s.cercle1} />
+      <View style={s.cercle2} />
     </LinearGradient>
   );
 }
 
-const styles = StyleSheet.create({
+const s = StyleSheet.create({
   carte: {
     borderRadius: 20,
     padding: 24,
@@ -80,36 +76,15 @@ const styles = StyleSheet.create({
     marginBottom: 20,
     fontFamily: 'monospace',
   },
-  soldeConteneur: {
-    marginTop: 'auto',
-  },
-  labelSolde: {
-    color: 'rgba(255,255,255,0.7)',
-    fontSize: 12,
-    marginBottom: 4,
-  },
-  solde: {
-    color: Couleurs.blanc,
-    fontSize: 26,
-    fontWeight: '800',
-    letterSpacing: 0.5,
-  },
+  soldeConteneur: { marginTop: 'auto' },
+  labelSolde: { color: 'rgba(255,255,255,0.7)', fontSize: 12, marginBottom: 4 },
+  solde: { color: '#fff', fontSize: 26, fontWeight: '800', letterSpacing: 0.5 },
   cercle1: {
-    position: 'absolute',
-    width: 150,
-    height: 150,
-    borderRadius: 75,
-    backgroundColor: 'rgba(255,255,255,0.06)',
-    right: -30,
-    top: -40,
+    position: 'absolute', width: 150, height: 150, borderRadius: 75,
+    backgroundColor: 'rgba(255,255,255,0.06)', right: -30, top: -40,
   },
   cercle2: {
-    position: 'absolute',
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: 'rgba(255,255,255,0.04)',
-    right: 60,
-    bottom: -30,
+    position: 'absolute', width: 100, height: 100, borderRadius: 50,
+    backgroundColor: 'rgba(255,255,255,0.04)', right: 60, bottom: -30,
   },
 });

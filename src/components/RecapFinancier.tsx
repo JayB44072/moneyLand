@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { Couleurs } from '../constants/couleurs';
+import { useTheme, PaletteTheme } from '../contexts/ThemeContext';
 
 interface Ligne { label: string; montant: number; couleur?: string; }
 
@@ -10,6 +10,9 @@ interface Props {
 }
 
 export default function RecapFinancier({ lignes, total }: Props) {
+  const { C } = useTheme();
+  const s = React.useMemo(() => creerStyles(C), [C]);
+
   return (
     <View style={s.boite}>
       {lignes.map((l, i) => (
@@ -29,12 +32,14 @@ export default function RecapFinancier({ lignes, total }: Props) {
   );
 }
 
-const s = StyleSheet.create({
-  boite: { backgroundColor: '#fff', borderRadius: 16, padding: 16, marginBottom: 16 },
-  rangee: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 },
-  libelle: { fontSize: 13, color: '#666' },
-  montant: { fontSize: 13, fontWeight: '600', color: '#333' },
-  sep: { height: 1, backgroundColor: '#EEE', marginVertical: 8 },
-  totalLabel: { fontSize: 14, fontWeight: '800', color: '#111' },
-  totalVal: { fontSize: 15, fontWeight: '800', color: Couleurs.primaire },
-});
+function creerStyles(C: PaletteTheme) {
+  return StyleSheet.create({
+    boite: { backgroundColor: C.surface, borderRadius: 16, padding: 16, marginBottom: 16 },
+    rangee: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 },
+    libelle: { fontSize: 13, color: C.texteSecondaire },
+    montant: { fontSize: 13, fontWeight: '600', color: C.texte },
+    sep: { height: 1, backgroundColor: C.bordure, marginVertical: 8 },
+    totalLabel: { fontSize: 14, fontWeight: '800', color: C.texte },
+    totalVal: { fontSize: 15, fontWeight: '800', color: C.primaire },
+  });
+}

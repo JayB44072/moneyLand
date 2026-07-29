@@ -1,9 +1,9 @@
 import * as SecureStore from 'expo-secure-store';
 import * as LocalAuthentication from 'expo-local-authentication';
 
-const CLE_PWD = (tel: string) => `@ml_pwd_${tel.replace(/\D/g, '')}`;
-const CLE_PIN = '@ml_pin';
-const CLE_BIO = '@ml_biometrie';
+const CLE_PWD = (tel: string) => `ml_pwd_${tel.replace(/\D/g, '')}`;
+const CLE_PIN = 'ml_pin';
+const CLE_BIO = 'ml_biometrie';
 
 /* ── Mot de passe ─────────────────────────────────────────── */
 
@@ -42,6 +42,16 @@ export async function verifierPIN(pin: string): Promise<boolean> {
 export async function pinDefini(): Promise<boolean> {
   const stocke = await SecureStore.getItemAsync(CLE_PIN);
   return !!stocke;
+}
+
+// Lecture du PIN (pour l'affichage protégé des informations personnelles)
+export async function obtenirPIN(): Promise<string | null> {
+  return SecureStore.getItemAsync(CLE_PIN);
+}
+
+// Lecture du mot de passe (pour l'affichage protégé des informations personnelles)
+export async function obtenirMotDePasse(telephone: string): Promise<string | null> {
+  return SecureStore.getItemAsync(CLE_PWD(telephone));
 }
 
 /* ── Biométrie ────────────────────────────────────────────── */
@@ -95,4 +105,16 @@ export async function obtenirTypesBiometrie(): Promise<string> {
   if (types.includes(LocalAuthentication.AuthenticationType.FACIAL_RECOGNITION)) return 'Face ID';
   if (types.includes(LocalAuthentication.AuthenticationType.FINGERPRINT)) return 'Empreinte digitale';
   return 'Biométrie';
+}
+
+// Capacités biométriques réelles de l'appareil (empreinte / reconnaissance faciale)
+export async function typesBiometrieSupportes(): Promise<{ empreinte: boolean; faciale: boolean }> {
+  const compatible = await LocalAuthentication.hasHardwareAsync();
+  const inscrit = await LocalAuthentication.isEnrolledAsync();
+  if (!compatible || !inscrit) return { empreinte: false, faciale: false };
+  const types = await LocalAuthentication.supportedAuthenticationTypesAsync();
+  return {
+    empreinte: types.includes(LocalAuthentication.AuthenticationType.FINGERPRINT),
+    faciale: types.includes(LocalAuthentication.AuthenticationType.FACIAL_RECOGNITION),
+  };
 }

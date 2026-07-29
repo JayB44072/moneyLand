@@ -1,5 +1,18 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+const CLE_PREFS_NOTIFS = '@ml_notifs_prefs';
+
+// Préférences de notification définies par l'utilisateur (écran Notifications)
+async function prefsNotifs(): Promise<Record<string, boolean>> {
+  try {
+    const v = await AsyncStorage.getItem(CLE_PREFS_NOTIFS);
+    return v ? JSON.parse(v) : {};
+  } catch {
+    return {};
+  }
+}
 
 // Configure le comportement d'affichage des notifications quand l'app est ouverte
 Notifications.setNotificationHandler({
@@ -21,19 +34,16 @@ export async function configurerNotifications(): Promise<void> {
         importance: Notifications.AndroidImportance.HIGH,
         vibrationPattern: [0, 250, 250, 250],
         lightColor: '#1A6B2F',
-        sound: 'default',
       });
       await Notifications.setNotificationChannelAsync('securite', {
         name: 'Sécurité',
         importance: Notifications.AndroidImportance.MAX,
         vibrationPattern: [0, 500],
         lightColor: '#FF6F00',
-        sound: 'default',
       });
       await Notifications.setNotificationChannelAsync('general', {
         name: 'Général',
         importance: Notifications.AndroidImportance.DEFAULT,
-        sound: 'default',
       });
     }
 
@@ -57,8 +67,17 @@ export async function envoyerNotifLocale(params: {
   titre: string;
   message: string;
   canal?: 'transactions' | 'securite' | 'general';
+  categorie?: 'transacs' | 'offres' | 'maj' | 'rappels';
 }): Promise<void> {
   try {
+    // Respecte les préférences de l'utilisateur (les alertes de sécurité passent toujours)
+    if (params.canal !== 'securite') {
+      const prefs = await prefsNotifs();
+      if (prefs.push === false) return; // interrupteur maître désactivé
+      const cat = params.categorie ?? (params.canal === 'transactions' ? 'transacs' : 'maj');
+      if (cat && prefs[cat] === false) return;
+    }
+
     const { status } = await Notifications.getPermissionsAsync();
     if (status !== 'granted') return;
 

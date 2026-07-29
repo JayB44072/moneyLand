@@ -1,30 +1,34 @@
 import React from 'react';
 import { View, ActivityIndicator, Text, StyleSheet } from 'react-native';
-import { Couleurs } from '../constants/couleurs';
+import { useTheme, PaletteTheme } from '../contexts/ThemeContext';
 
 interface Props {
   message?: string;
 }
 
 export default function ChargementIndicateur({ message }: Props) {
+  const { C } = useTheme();
+  const s = React.useMemo(() => creerStyles(C), [C]);
   return (
-    <View style={styles.conteneur}>
-      <ActivityIndicator size="large" color={Couleurs.primaire} />
-      {message && <Text style={styles.message}>{message}</Text>}
+    <View style={s.conteneur}>
+      <ActivityIndicator size="large" color={C.primaire} />
+      {message && <Text style={s.message}>{message}</Text>}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  conteneur: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: Couleurs.fond,
-  },
-  message: {
-    marginTop: 12,
-    fontSize: 14,
-    color: Couleurs.texteSecondaire,
-  },
-});
+function creerStyles(C: PaletteTheme) {
+  return StyleSheet.create({
+    conteneur: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+      backgroundColor: C.fond,
+    },
+    message: {
+      marginTop: 12,
+      fontSize: 14,
+      color: C.texteSecondaire,
+    },
+  });
+}

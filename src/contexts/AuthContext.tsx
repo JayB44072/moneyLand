@@ -11,6 +11,8 @@ import { configurerNotifications } from '../services/serviceNotifications';
 
 const CLE_SESSION = '@moneyland_session';
 const CLE_BIO_PROPOSE = '@ml_bio_propose';
+// Dernier utilisateur connecté — persiste après déconnexion pour la connexion biométrique
+const CLE_DERNIER = '@ml_dernier_user';
 const CLES_A_EFFACER = ['@ml_comptes', '@ml_transactions', '@ml_credits', '@ml_epargnes', '@ml_assurances', '@ml_notifs'];
 // Profil permanent par numéro — survit à la déconnexion
 const CLE_COMPTE = (tel: string) => `@ml_compte_${tel.replace(/\D/g, '')}`;
@@ -23,7 +25,7 @@ interface ContexteAuth {
   connecter: (telephone: string, motDePasse: string) => Promise<void>;
   inscrire: (donnees: DonneesInscription) => Promise<void>;
   deconnecter: () => Promise<void>;
-  mettreAJourProfil: (champs: Partial<Pick<Utilisateur, 'prenom' | 'nom' | 'email'>>) => Promise<void>;
+  mettreAJourProfil: (champs: Partial<Pick<Utilisateur, 'prenom' | 'nom' | 'email' | 'avatar' | 'localisation'>>) => Promise<void>;
   toggleBiometrie: (activer: boolean) => Promise<void>;
   connecterBiometrie: () => Promise<boolean>;
 }
@@ -109,6 +111,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     // Restaure la session et les données financières de cet utilisateur
     await AsyncStorage.setItem(CLE_SESSION, JSON.stringify(user));
+    await AsyncStorage.setItem(CLE_DERNIER, telNormalise);
     setUtilisateur(user);
     await configurerNotifications();
     await proposerBiometrie(user.prenom);
@@ -135,6 +138,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await Promise.all([
       AsyncStorage.setItem(CLE_SESSION, JSON.stringify(user)),
       AsyncStorage.setItem(CLE_COMPTE(telNormalise), JSON.stringify(user)),
+      AsyncStorage.setItem(CLE_DERNIER, telNormalise),
       stockerMotDePasse(telNormalise, donnees.motDePasse),
     ]);
 
@@ -160,7 +164,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setBioActivee(false);
   }, []);
 
-  const mettreAJourProfil = useCallback(async (champs: Partial<Pick<Utilisateur, 'prenom' | 'nom' | 'email'>>) => {
+  const mettreAJourProfil = useCallback(async (champs: Partial<Pick<Utilisateur, 'prenom' | 'nom' | 'email' | 'avatar' | 'localisation'>>) => {
     if (!utilisateur) return;
     const mis = { ...utilisateur, ...champs };
     const telNormalise = utilisateur.telephone.replace(/\D/g, '');
@@ -179,9 +183,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const connecterBiometrie = useCallback(async (): Promise<boolean> => {
     const ok = await authentifierBiometrie();
     if (ok) {
-      const json = await AsyncStorage.getItem(CLE_SESSION);
+      // Session courante, sinon on restaure le dernier utilisateur connecté
+      let json = await AsyncStorage.getItem(CLE_SESSION);
+      if (!json) {
+        const dernier = await AsyncStorage.getItem(CLE_DERNIER);
+        if (dernier) json = await AsyncStorage.getItem(CLE_COMPTE(dernier));
+      }
       if (json) {
         const user = JSON.parse(json);
+        await AsyncStorage.setItem(CLE_SESSION, JSON.stringify(user));
         setUtilisateur(user);
         await configurerNotifications();
       }

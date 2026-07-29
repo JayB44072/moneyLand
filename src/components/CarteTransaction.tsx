@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Couleurs } from '../constants/couleurs';
+import { useTheme } from '../contexts/ThemeContext';
 import { formatMonnaie } from '../utils/formatMonnaie';
 import type { Transaction } from '../types';
 
@@ -15,24 +15,25 @@ function formaterDate(dateStr: string): string {
 }
 
 export default function CarteTransaction({ transaction }: Props) {
+  const { C } = useTheme();
   const estEntrant = transaction.sens === 'entrant';
 
   return (
-    <View style={styles.carte}>
-      <View style={[styles.iconeConteneur, { backgroundColor: estEntrant ? '#E8F5E9' : '#FFEBEE' }]}>
+    <View style={[styles.carte, { backgroundColor: C.surface }]}>
+      <View style={[styles.iconeConteneur, { backgroundColor: (estEntrant ? C.succes : C.erreur) + '22' }]}>
         <Ionicons
           name={estEntrant ? 'arrow-down-outline' : 'arrow-up-outline'}
           size={20}
-          color={estEntrant ? Couleurs.succes : Couleurs.erreur}
+          color={estEntrant ? C.succes : C.erreur}
         />
       </View>
       <View style={styles.info}>
-        <Text style={styles.libelle} numberOfLines={1}>
+        <Text style={[styles.libelle, { color: C.texte }]} numberOfLines={1}>
           {transaction.libelle}
         </Text>
-        <Text style={styles.date}>{formaterDate(transaction.date)}</Text>
+        <Text style={[styles.date, { color: C.texteFaible }]}>{formaterDate(transaction.date)}</Text>
       </View>
-      <Text style={[styles.montant, { color: estEntrant ? Couleurs.succes : Couleurs.erreur }]}>
+      <Text style={[styles.montant, { color: estEntrant ? C.succes : C.erreur }]}>
         {estEntrant ? '+' : '-'} {formatMonnaie(transaction.montant)}
       </Text>
     </View>
@@ -43,7 +44,6 @@ const styles = StyleSheet.create({
   carte: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Couleurs.blanc,
     borderRadius: 12,
     padding: 14,
     marginBottom: 10,
@@ -67,12 +67,10 @@ const styles = StyleSheet.create({
   libelle: {
     fontSize: 14,
     fontWeight: '600',
-    color: Couleurs.texte,
     marginBottom: 3,
   },
   date: {
     fontSize: 12,
-    color: Couleurs.texteSecondaire,
   },
   montant: {
     fontSize: 13,

@@ -20,7 +20,7 @@ export const TAUX_PAR_TYPE: Record<TypeCredit, number> = {
 };
 
 // Délai simulé avant approbation d'une demande (remplace les « 48h ouvrées »)
-const DELAI_APPROBATION_MS = 30 * 1000;
+const DELAI_APPROBATION_MS = 0;
 
 export function calculerMensualite(montant: number, tauxAnnuel: number, dureesMois: number): number {
   const tauxMensuel = tauxAnnuel / 100 / 12;
@@ -42,6 +42,7 @@ export async function demanderCredit(params: {
   montant: number;
   dureesMois: number;
   motif: string;
+  compteId?: string;
 }): Promise<{ succes: boolean; reference: string }> {
   await new Promise(r => setTimeout(r, 1000));
 
@@ -52,6 +53,9 @@ export async function demanderCredit(params: {
   if (comptes.length === 0) {
     throw new Error('Vous devez d\'abord ouvrir un compte pour recevoir le crédit.');
   }
+  const compteDestination = params.compteId && comptes.some(c => c.id === params.compteId)
+    ? params.compteId
+    : comptes[0].id;
 
   const tauxAnnuel = TAUX_PAR_TYPE[params.type];
   const mensualite = calculerMensualite(params.montant, tauxAnnuel, params.dureesMois);
@@ -72,6 +76,7 @@ export async function demanderCredit(params: {
     dateFin: dateFin.toISOString(),
     statut: 'en_attente',
     mensualite,
+    compteDestination,
   };
 
   const existants = await obtenirCredits();
@@ -103,9 +108,10 @@ export async function traiterCreditsEnAttente(): Promise<boolean> {
     const age = Date.now() - new Date(credit.dateDebut).getTime();
     if (age < DELAI_APPROBATION_MS) continue;
 
-    // Décaissement sur le premier compte
+    // Décaissement sur le compte de destination choisi (ou le premier compte)
+    const compteCible = comptes.find(c => c.id === credit.compteDestination) ?? comptes[0];
     await enregistrerMouvementCompte({
-      compteId: comptes[0].id,
+      compteId: compteCible.id,
       libelle: `Décaissement crédit ${credit.type}`,
       montant: credit.montant,
       sens: 'entrant',
@@ -115,7 +121,7 @@ export async function traiterCreditsEnAttente(): Promise<boolean> {
 
     await ajouterNotifCredit(
       'Crédit approuvé 🎉',
-      `Votre crédit ${credit.type} de ${credit.montant.toLocaleString('fr-FR')} FCFA a été approuvé et versé sur votre compte ${comptes[0].type}.`,
+      `Votre crédit ${credit.type} de ${credit.montant.toLocaleString('fr-FR')} FCFA a été approuvé et versé sur votre compte ${compteCible.type}.`,
       'checkmark-circle-outline', '#1A6B2F',
     );
     await envoyerNotifLocale({
