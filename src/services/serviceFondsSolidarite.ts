@@ -1,7 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { ContributionFonds, DemandeAide, MethodePaiement, MotifDemande } from '../types';
-import { enregistrerMouvementCompte } from './serviceComptes';
+import { cotisationsApi } from './api/endpoints';
+import { clientIdCourant } from './api/session';
 
+// Caches locaux : servis uniquement quand le réseau est absent.
 const CLE_CONTRIBUTIONS = '@ml_fonds_contributions';
 const CLE_DEMANDES      = '@ml_fonds_demandes';
 const CLE_SOLDE         = '@ml_fonds_solde';
@@ -18,50 +20,77 @@ export const PLAFOND_MOTIF: Record<MotifDemande, number> = {
 /* ── Solde du fonds ─────────────────────────────────────────── */
 
 export async function obtenirSoldeFonds(): Promise<number> {
+  const clientId = await clientIdCourant();
+  if (clientId) {
+    const res = await cotisationsApi.situationFonds(clientId);
+    if (res.succes) {
+      const situation = res.donnees as { totalContribue?: number };
+      const solde = Number(situation.totalContribue ?? 0);
+      await AsyncStorage.setItem(CLE_SOLDE, JSON.stringify(solde));
+      return solde;
+    }
+  }
   const json = await AsyncStorage.getItem(CLE_SOLDE);
   return json ? JSON.parse(json) : 0;
 }
 
-async function majSoldeFonds(delta: number): Promise<void> {
-  const actuel = await obtenirSoldeFonds();
-  await AsyncStorage.setItem(CLE_SOLDE, JSON.stringify(actuel + delta));
-}
-
 /* ── Contributions ──────────────────────────────────────────── */
 
+interface ContributionApi {
+  id: string;
+  montant: string | number;
+  type: string;
+  createdAt: string;
+}
+
 export async function obtenirContributions(): Promise<ContributionFonds[]> {
+  const clientId = await clientIdCourant();
+  if (clientId) {
+    const res = await cotisationsApi.mesContributionsFonds(clientId);
+    if (res.succes) {
+      const liste: ContributionFonds[] = (res.donnees as ContributionApi[]).map(c => ({
+        id: c.id,
+        montant: Number(c.montant),
+        methode: 'compte' as MethodePaiement,
+        date: c.createdAt,
+      }));
+      await AsyncStorage.setItem(CLE_CONTRIBUTIONS, JSON.stringify(liste));
+      return liste;
+    }
+  }
   const json = await AsyncStorage.getItem(CLE_CONTRIBUTIONS);
   return json ? JSON.parse(json) : [];
 }
 
 export async function contribuerAuFonds(
   montant: number,
-  methode: MethodePaiement,
+  _methode: MethodePaiement,
   compteId: string,
-  message?: string,
+  _message?: string,
 ): Promise<ContributionFonds> {
   if (montant <= 0) throw new Error('Montant invalide');
   if (!compteId) throw new Error('Sélectionnez un compte à débiter');
 
-  // Débit réel du compte du contributeur (échoue si solde insuffisant)
-  await enregistrerMouvementCompte({
-    compteId,
-    libelle: 'Contribution au fonds de solidarité',
-    montant,
-    sens: 'sortant',
-  });
+  const clientId = await clientIdCourant();
+  if (!clientId) throw new Error('Session expirée, reconnectez-vous');
 
-  const contributions = await obtenirContributions();
-  const nouvelle: ContributionFonds = {
-    id: `cf-${Date.now()}`,
-    montant,
-    methode,
-    message,
-    date: new Date().toISOString(),
+  const res = await cotisationsApi.contribuerFonds({ clientId, montant });
+  if (!res.succes) {
+    if (res.horsLigne) {
+      throw new Error(
+        'Pas de connexion : votre contribution est en file d\'attente et partira au retour du réseau.',
+      );
+    }
+    throw new Error(res.erreur);
+  }
+
+  const c = res.donnees as ContributionApi;
+  return {
+    id: c.id,
+    montant: Number(c.montant),
+    methode: 'compte' as MethodePaiement,
+    date: c.createdAt,
   };
-  await AsyncStorage.setItem(CLE_CONTRIBUTIONS, JSON.stringify([nouvelle, ...contributions]));
-  await majSoldeFonds(montant);
-  return nouvelle;
 }
 
 export function totalContributions(contributions: ContributionFonds[]): number {
@@ -70,17 +99,63 @@ export function totalContributions(contributions: ContributionFonds[]): number {
 
 /* ── Demandes d'aide ────────────────────────────────────────── */
 
+interface DemandeApi {
+  id: string;
+  motif: string;
+  montantDemande: string | number;
+  montantAccorde: string | number | null;
+  statut: 'soumise' | 'approuvee' | 'refusee' | 'versee';
+  motifRefus: string | null;
+  createdAt: string;
+}
+
+function versDemande(d: DemandeApi): DemandeAide {
+  const statuts: Record<DemandeApi['statut'], DemandeAide['statut']> = {
+    soumise: 'en_attente',
+    approuvee: 'accepte',
+    versee: 'accepte',
+    refusee: 'refuse',
+  };
+  return {
+    id: d.id,
+    reference: d.id.slice(0, 8).toUpperCase(),
+    motif: (d.motif.split(' — ')[0] || 'Autre') as MotifDemande,
+    montantDemande: Number(d.montantDemande),
+    description: d.motif,
+    date: d.createdAt,
+    statut: statuts[d.statut],
+    piecesJustificatives: [],
+    montantAccorde: d.montantAccorde != null ? Number(d.montantAccorde) : undefined,
+    compteDestination: '',
+  };
+}
+
 export async function obtenirDemandes(): Promise<DemandeAide[]> {
+  const clientId = await clientIdCourant();
+  if (clientId) {
+    const res = await cotisationsApi.mesDemandesFonds(clientId);
+    if (res.succes) {
+      const liste = (res.donnees as DemandeApi[]).map(versDemande);
+      await AsyncStorage.setItem(CLE_DEMANDES, JSON.stringify(liste));
+      return liste;
+    }
+  }
   const json = await AsyncStorage.getItem(CLE_DEMANDES);
   return json ? JSON.parse(json) : [];
 }
 
+/**
+ * Soumet une demande d'aide au fonds de solidarité.
+ *
+ * La demande part en statut « en attente » : c'est le personnel de l'agence
+ * qui l'approuve et déclenche le versement — jamais l'application.
+ */
 export async function soumettreDemandeAide(
   motif: MotifDemande,
   montantDemande: number,
   description: string,
   compteId: string,
-  piecesJustificatives: string[] = [],
+  _piecesJustificatives: string[] = [],
 ): Promise<DemandeAide> {
   if (montantDemande <= 0) throw new Error('Montant invalide');
   if (!compteId) throw new Error('Sélectionnez un compte pour recevoir l\'aide');
@@ -90,32 +165,20 @@ export async function soumettreDemandeAide(
     throw new Error(`Le plafond pour « ${motif} » est de ${plafond.toLocaleString('fr-FR')} FCFA.`);
   }
 
-  // L'aide accordée crédite réellement le compte choisi
-  const montantAccorde = montantDemande;
-  await enregistrerMouvementCompte({
-    compteId,
-    libelle: `Aide solidarité — ${motif}`,
-    montant: montantAccorde,
-    sens: 'entrant',
-  });
-  await majSoldeFonds(-montantAccorde);
+  const clientId = await clientIdCourant();
+  if (!clientId) throw new Error('Session expirée, reconnectez-vous');
 
-  const demandes = await obtenirDemandes();
-  const ref = `DMO-${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(Math.floor(Math.random() * 900) + 100).padStart(3, '0')}`;
-  const nouvelle: DemandeAide = {
-    id: `da-${Date.now()}`,
-    reference: ref,
-    motif,
+  const res = await cotisationsApi.demanderFonds({
+    clientId,
+    motif: description ? `${motif} — ${description}` : motif,
     montantDemande,
-    description,
-    date: new Date().toISOString(),
-    statut: 'accepte',
-    piecesJustificatives,
-    montantAccorde,
-    compteDestination: compteId,
-  };
-  await AsyncStorage.setItem(CLE_DEMANDES, JSON.stringify([nouvelle, ...demandes]));
-  return nouvelle;
+  });
+  if (!res.succes) {
+    throw new Error(res.horsLigne
+      ? 'Pas de connexion : réessayez quand le réseau sera revenu.'
+      : res.erreur);
+  }
+  return versDemande(res.donnees as DemandeApi);
 }
 
 export function totalAidesAccordees(demandes: DemandeAide[]): number {

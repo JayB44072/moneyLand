@@ -93,6 +93,7 @@ export default function RootLayout() {
             <Stack.Screen name="(parametres)/prefs-appli" />
             <Stack.Screen name="(parametres)/notifs-prefs" />
             <Stack.Screen name="(parametres)/centre-aide" />
+            <Stack.Screen name="(parametres)/nous-joindre" />
             <Stack.Screen name="(parametres)/modifier-profil" />
             {/* Collectes journalières */}
             <Stack.Screen name="(collectes)/collectes" />

@@ -10,7 +10,9 @@ import { useCameraPermissions } from 'expo-camera';
 import { Ionicons } from '@expo/vector-icons';
 import { DegradeVert } from '../../constants/couleurs';
 import { useTheme, PaletteTheme } from '../../contexts/ThemeContext';
-import { TYPES_COMPTES } from '../../constants/typesComptes';
+import {
+  TYPES_COMPTES, etapesSignataires, SIGNATAIRES_MAX,
+} from '../../constants/typesComptes';
 import BoutonPrincipal from '../../components/BoutonPrincipal';
 import CarteTypeCompte from '../../components/CarteTypeCompte';
 import RecapFinancier from '../../components/RecapFinancier';
@@ -22,34 +24,61 @@ import SelecteurOperateur, {
   logoOperateur, ussdOperateur, instructionsOperateur,
   type Operateur,
 } from '../../components/SelecteurOperateur';
-import { creerCompte, mettreAJourSolde, obtenirComptes } from '../../services/serviceComptes';
+import { obtenirComptes } from '../../services/serviceComptes';
+import { comptesApi } from '../../services/api/endpoints';
+import { useAuth } from '../../contexts/AuthContext';
 
-type Etape = 'selection' | 'apercu' | 'collecte' | 'paiement' | 'ussd' | 'traitement' | 'succes';
+type Etape =
+  | 'selection' | 'apercu' | 'signataires' | 'collecte'
+  | 'paiement' | 'ussd' | 'traitement' | 'succes';
 
 export default function EcranOuvertureCompte() {
   const router = useRouter();
   const { C } = useTheme();
   const s = React.useMemo(() => creerStyles(C), [C]);
+  const { utilisateur } = useAuth();
   const [permission, requestPermission] = useCameraPermissions();
-  const [typeId, setTypeId] = useState('epargne');
+  const [typeId, setTypeId] = useState('cheque');
   const [etape, setEtape] = useState<Etape>('selection');
   const [operateur, setOperateur] = useState<Operateur>('MTN');
   const [numeroPaiement, setNumeroPaiement] = useState('');
   const [reference, setReference] = useState('');
   const [typesExistants, setTypesExistants] = useState<string[]>([]);
   const [docIndex, setDocIndex] = useState(0);
+  const [nombreSignataires, setNombreSignataires] = useState(2);
+  const [niu, setNiu] = useState('');
+  // Pièces scannées, en attente d'envoi : le compte doit exister avant de
+  // pouvoir leur être rattachées.
+  const [pieces, setPieces] = useState<Record<string, string>>({});
 
-  useEffect(() => { obtenirComptes().then(c => setTypesExistants(c.map(x => x.type))); }, []);
+  useEffect(() => {
+    // On ne retient que les dossiers vivants : un compte refusé ou fermé
+    // n'interdit pas de retenter.
+    obtenirComptes().then(c => setTypesExistants(
+      c.filter(x => x.statut !== 'refuse' && x.statut !== 'ferme').map(x => x.type),
+    ));
+  }, []);
 
   const type = TYPES_COMPTES.find(t => t.id === typeId)!;
-  const totalAPayer = type.fraisAdhesion + type.soldeMin;
-  const dejaOuvert = typesExistants.includes(type.label);
-  const etapeDoc = etape === 'collecte' ? type.etapes[docIndex] : null;
+  const totalAPayer = type.totalAPayer;
+  const dejaOuvert = typesExistants.includes(type.code);
+
+  // Association et entreprise : les pièces de chaque signataire s'ajoutent à
+  // celles du dossier, une fois leur nombre connu.
+  const etapesCollecte = React.useMemo(
+    () => type.aSignataires
+      ? [...type.etapes, ...etapesSignataires(nombreSignataires)]
+      : type.etapes,
+    [type, nombreSignataires],
+  );
+  const etapeDoc = etape === 'collecte' ? etapesCollecte[docIndex] : null;
 
   // ── Navigation retour ──────────────────────────────────────
   function retour() {
     const retours: Partial<Record<Etape, Etape | 'back'>> = {
-      selection: 'back', apercu: 'selection', collecte: 'apercu',
+      selection: 'back', apercu: 'selection',
+      signataires: 'apercu',
+      collecte: type.aSignataires ? 'signataires' : 'apercu',
       paiement: 'collecte', ussd: 'paiement', succes: 'back',
     };
     const dest = retours[etape];
@@ -67,7 +96,9 @@ export default function EcranOuvertureCompte() {
       }
     }
     setDocIndex(0);
-    setEtape('collecte');
+    // Le nombre de signataires détermine les pièces à collecter : on le demande
+    // avant d'ouvrir la caméra.
+    setEtape(type.aSignataires ? 'signataires' : 'collecte');
   }
 
   function formaterTelephone(v: string): string {
@@ -88,32 +119,108 @@ export default function EcranOuvertureCompte() {
     setEtape('ussd');
   }
 
+  /**
+   * Traduit l'étape de collecte vers le type attendu par le serveur.
+   *
+   * L'application découpe le parcours pour le client (« 1ère photo », « 2ème
+   * photo ») là où le dossier ne connaît qu'une pièce ; la CNI, elle, se scanne
+   * en deux faces qui deviennent deux pièces distinctes.
+   */
+  function typeServeur(idEtape: string, face?: 'recto' | 'verso'): string {
+    const signataire = idEtape.match(/^signataire(\d+)_(photo|cni)$/);
+    if (signataire) {
+      const [, numero, genre] = signataire;
+      return genre === 'photo'
+        ? `signataire${numero}_photo_4x4`
+        : `signataire${numero}_cni_${face ?? 'recto'}`;
+    }
+
+    const correspondances: Record<string, string> = {
+      cni: `cni_${face ?? 'recto'}`,
+      photo1: 'photo_4x4',
+      photo2: 'photo_4x4',
+      selfie_verification: 'selfie',
+      localisation: 'plan_localisation',
+      contribuable: 'carte_contribuable',
+      non_redevance: 'attestation_non_redevance',
+      registre: 'registre_commerce',
+    };
+    return correspondances[idEtape] ?? idEtape;
+  }
+
+  function enregistrerPiece(idEtape: string, uri: string, face?: 'recto' | 'verso') {
+    setPieces(p => ({ ...p, [typeServeur(idEtape, face)]: uri }));
+  }
+
   // ── Passer au document suivant ─────────────────────────────
   function etapeSuivante() {
-    if (docIndex + 1 < type.etapes.length) setDocIndex(i => i + 1);
+    if (docIndex + 1 < etapesCollecte.length) setDocIndex(i => i + 1);
     else setEtape('paiement');
   }
 
-  // ── Finaliser l'inscription ────────────────────────────────
+  // ── Finaliser la demande ───────────────────────────────────
+  // La demande part au guichet de l'agence : la guichetière vérifie les
+  // pièces, le chef d'agence valide. Le compte n'est PAS actif tout de suite.
   async function finaliserInscription() {
     setEtape('traitement');
     try {
-      await new Promise(r => setTimeout(r, 2500));
-      const ref = `ML-${Date.now()}`;
-      const compte = await creerCompte(typeId, type.label);
-      await mettreAJourSolde(compte.id, type.soldeMin);
-      setReference(ref);
+      if (!utilisateur) throw new Error('Session expirée, reconnectez-vous');
+
+      const res = await comptesApi.demanderOuverture({
+        prenom: utilisateur.prenom,
+        nom: utilisateur.nom,
+        telephone: utilisateur.telephone,
+        email: utilisateur.email || undefined,
+        dateNaissance: utilisateur.dateNaissance ?? '',
+        typeCompte: type.code,
+        versementInitial: totalAPayer,
+        ...(niu.trim() ? { niu: niu.trim() } : {}),
+        ...(type.aSignataires ? { nombreSignataires } : {}),
+      });
+
+      if (!res.succes) {
+        if (res.horsLigne) {
+          setReference('En file d\'attente — partira au retour du réseau');
+          setEtape('succes');
+          return;
+        }
+        throw new Error(res.erreur);
+      }
+
+      // Les pièces ne peuvent être rattachées qu'une fois le compte créé.
+      // L'échec d'un envoi ne remet pas le dossier en cause : la guichetière
+      // verra la pièce manquante et la redemandera au guichet.
+      const compteId = res.donnees.compte.id;
+      const envois = Object.entries(pieces).map(([typeDocument, uri]) =>
+        comptesApi.televerserDocument({
+          utilisateurId: utilisateur.id,
+          compteId,
+          typeDocument,
+          uri,
+        }),
+      );
+      const resultats = await Promise.all(envois);
+      const echecs = resultats.filter(r => !r.succes).length;
+      if (echecs > 0) {
+        Alert.alert(
+          'Pièces à redéposer',
+          `${echecs} pièce${echecs > 1 ? 's' : ''} n'a pas pu être envoyée. ` +
+          'Votre demande est bien enregistrée : présentez-vous au guichet avec les originaux.',
+        );
+      }
+
+      setReference(res.donnees.compte.numeroCompte);
       setEtape('succes');
-    } catch {
-      Alert.alert('Erreur', 'La création a échoué. Réessayez.');
+    } catch (e) {
+      Alert.alert('Erreur', e instanceof Error ? e.message : 'La demande a échoué. Réessayez.');
       setEtape('paiement');
     }
   }
 
   const titres: Record<Etape, string> = {
     selection: 'Ouvrir un compte', apercu: type.label,
-    collecte: 'Documents', paiement: 'Paiement',
-    ussd: 'Composer le code', traitement: 'Traitement', succes: 'Compte ouvert !',
+    signataires: 'Signataires', collecte: 'Documents', paiement: 'Paiement',
+    ussd: 'Composer le code', traitement: 'Traitement', succes: 'Demande envoyée',
   };
 
   return (
@@ -132,7 +239,7 @@ export default function EcranOuvertureCompte() {
         </View>
         {etape === 'collecte' && (
           <View style={s.progresBar}>
-            {type.etapes.map((_, i) => (
+            {etapesCollecte.map((_, i) => (
               <View key={i} style={[s.progresSeg, { backgroundColor: i <= docIndex ? '#fff' : 'rgba(255,255,255,0.3)' }]} />
             ))}
           </View>
@@ -147,8 +254,8 @@ export default function EcranOuvertureCompte() {
               key={t.id}
               type={t}
               selectionne={typeId === t.id}
-              dejaOuvert={typesExistants.includes(t.label)}
-              onPress={() => !typesExistants.includes(t.label) && setTypeId(t.id)}
+              dejaOuvert={typesExistants.includes(t.code)}
+              onPress={() => !typesExistants.includes(t.code) && setTypeId(t.id)}
             />
           ))}
 
@@ -173,19 +280,26 @@ export default function EcranOuvertureCompte() {
                   <Text style={s.detailVal}>{type.fraisAdhesion.toLocaleString('fr-FR')} FCFA</Text>
                 </View>
                 <View style={s.detailLigne}>
-                  <Ionicons name="wallet-outline" size={14} color="#888" />
-                  <Text style={s.detailLibelle}>Dépôt minimum</Text>
-                  <Text style={s.detailVal}>{type.soldeMin.toLocaleString('fr-FR')} FCFA</Text>
+                  <Ionicons name="people-circle-outline" size={14} color="#888" />
+                  <Text style={s.detailLibelle}>Part sociale (minimum)</Text>
+                  <Text style={s.detailVal}>{type.partSocialeMin.toLocaleString('fr-FR')} FCFA</Text>
                 </View>
                 <View style={s.detailLigne}>
                   <Ionicons name="people-outline" size={14} color={C.primaire} />
                   <Text style={[s.detailLibelle, { color: C.primaire }]}>Fonds de solidarité</Text>
                   <Text style={[s.detailVal, { color: C.primaire }]}>{type.fondsTrancheMin.toLocaleString('fr-FR')} FCFA</Text>
                 </View>
+                {type.soldeMin > 0 && (
+                  <View style={s.detailLigne}>
+                    <Ionicons name="wallet-outline" size={14} color="#888" />
+                    <Text style={s.detailLibelle}>Minimum à laisser en compte</Text>
+                    <Text style={s.detailVal}>{type.soldeMin.toLocaleString('fr-FR')} FCFA</Text>
+                  </View>
+                )}
                 <View style={[s.detailLigne, s.detailTotal]}>
                   <Ionicons name="cash-outline" size={14} color={C.primaire} />
                   <Text style={s.detailTotalLibelle}>Total à verser</Text>
-                  <Text style={s.detailTotalVal}>{(type.fraisAdhesion + type.soldeMin).toLocaleString('fr-FR')} FCFA</Text>
+                  <Text style={s.detailTotalVal}>{type.totalAPayer.toLocaleString('fr-FR')} FCFA</Text>
                 </View>
               </View>
 
@@ -228,7 +342,8 @@ export default function EcranOuvertureCompte() {
             <View style={{ flex: 1, marginLeft: 14 }}>
               <Text style={s.apercuNom}>{type.label}</Text>
               <Text style={s.apercuSous}>
-                Dépôt min. {type.soldeMin.toLocaleString('fr-FR')} FCFA (dont {type.fondsTrancheMin.toLocaleString('fr-FR')} FCFA fonds de solidarité)
+                {type.totalAPayer.toLocaleString('fr-FR')} FCFA à l'ouverture
+                {type.soldeMin > 0 && ` · ${type.soldeMin.toLocaleString('fr-FR')} FCFA restent sur le compte`}
               </Text>
             </View>
           </View>
@@ -236,15 +351,33 @@ export default function EcranOuvertureCompte() {
           <RecapFinancier
             lignes={[
               { label: 'Frais d\'adhésion', montant: type.fraisAdhesion },
-              { label: 'Dépôt initial (solde min.)', montant: type.soldeMin },
+              { label: 'Souscription en part sociale', montant: type.partSocialeMin },
+              { label: 'Fonds de solidarité', montant: type.fondsTrancheMin },
+              ...(type.soldeMin > 0
+                ? [{ label: 'Minimum à laisser en compte', montant: type.soldeMin }]
+                : []),
             ]}
             total={{ label: 'Total à payer', montant: totalAPayer }}
           />
 
           <Text style={s.sectionLabel}>Étapes de l'ouverture</Text>
+          {type.aSignataires && (
+            <View style={s.etapeItem}>
+              <View style={s.etapeNum}><Text style={s.etapeNumTxt}>1</Text></View>
+              <View style={[s.etapeIconeBox, { backgroundColor: '#FCE4EC' }]}>
+                <Ionicons name="people-outline" size={18} color="#880E4F" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={s.etapeLabel}>Signataires du compte</Text>
+                <Text style={s.etapeType}>Photo 4×4 et CNI recto-verso de chacun</Text>
+              </View>
+            </View>
+          )}
           {type.etapes.map((e, i) => (
             <View key={e.id} style={s.etapeItem}>
-              <View style={s.etapeNum}><Text style={s.etapeNumTxt}>{i + 1}</Text></View>
+              <View style={s.etapeNum}>
+                <Text style={s.etapeNumTxt}>{i + 1 + (type.aSignataires ? 1 : 0)}</Text>
+              </View>
               <View style={[s.etapeIconeBox, {
                 backgroundColor: e.type === 'scan' ? '#E3F2FD' : e.type === 'texte' ? '#F3E5F5' : '#E8F5E9',
               }]}>
@@ -262,7 +395,9 @@ export default function EcranOuvertureCompte() {
             </View>
           ))}
           <View style={s.etapeItem}>
-            <View style={s.etapeNum}><Text style={s.etapeNumTxt}>{type.etapes.length + 1}</Text></View>
+            <View style={s.etapeNum}>
+              <Text style={s.etapeNumTxt}>{type.etapes.length + 1 + (type.aSignataires ? 1 : 0)}</Text>
+            </View>
             <View style={[s.etapeIconeBox, { backgroundColor: '#FFF8E1' }]}>
               <Ionicons name="phone-portrait-outline" size={18} color="#F57F17" />
             </View>
@@ -276,6 +411,57 @@ export default function EcranOuvertureCompte() {
         </ScrollView>
       )}
 
+      {/* ── SIGNATAIRES ── */}
+      {etape === 'signataires' && (
+        <ScrollView style={s.scroll} contentContainerStyle={s.scrollContenu} showsVerticalScrollIndicator={false}>
+          <View style={s.infoBox}>
+            <Ionicons name="information-circle-outline" size={14} color={C.primaire} />
+            <Text style={s.infoTxt}>
+              Chaque signataire du compte doit fournir une photo 4×4 et sa CNI recto-verso.
+              Indiquez leur nombre : les pièces vous seront demandées une personne à la fois.
+            </Text>
+          </View>
+
+          <Text style={[s.sectionLabel, { marginTop: 18 }]}>Nombre de signataires</Text>
+          <View style={s.compteurBox}>
+            <TouchableOpacity
+              style={[s.compteurBtn, nombreSignataires <= 1 && s.compteurBtnInactif]}
+              onPress={() => setNombreSignataires(n => Math.max(1, n - 1))}
+              disabled={nombreSignataires <= 1}
+            >
+              <Ionicons name="remove" size={22} color={nombreSignataires <= 1 ? C.texteFaible : C.primaire} />
+            </TouchableOpacity>
+            <Text style={s.compteurVal}>{nombreSignataires}</Text>
+            <TouchableOpacity
+              style={[s.compteurBtn, nombreSignataires >= SIGNATAIRES_MAX && s.compteurBtnInactif]}
+              onPress={() => setNombreSignataires(n => Math.min(SIGNATAIRES_MAX, n + 1))}
+              disabled={nombreSignataires >= SIGNATAIRES_MAX}
+            >
+              <Ionicons name="add" size={22} color={nombreSignataires >= SIGNATAIRES_MAX ? C.texteFaible : C.primaire} />
+            </TouchableOpacity>
+          </View>
+
+          <Text style={[s.sectionLabel, { marginTop: 20 }]}>Pièces à préparer</Text>
+          {Array.from({ length: nombreSignataires }, (_, i) => (
+            <View key={i} style={s.signataireCarte}>
+              <View style={s.signataireNum}>
+                <Text style={s.signataireNumTxt}>{i + 1}</Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={s.signataireTitre}>Signataire {i + 1}</Text>
+                <Text style={s.signataireDetail}>Photo 4×4 · CNI recto & verso</Text>
+              </View>
+            </View>
+          ))}
+
+          <BoutonPrincipal
+            titre={`Collecter les pièces (${etapesCollecte.length} étapes)`}
+            onPress={() => { setDocIndex(0); setEtape('collecte'); }}
+            style={{ marginTop: 16 }}
+          />
+        </ScrollView>
+      )}
+
       {/* ── COLLECTE DOCUMENTS ── */}
       {etape === 'collecte' && etapeDoc && (
         <View style={s.collecteConteneur}>
@@ -286,14 +472,31 @@ export default function EcranOuvertureCompte() {
             <ScannerDoc
               key={`scan-${docIndex}`}
               rectoVerso={etapeDoc.rectoVerso}
-              onValidate={(_, __, done) => { if (done) etapeSuivante(); }}
+              onValidate={(uri, face, done) => {
+                enregistrerPiece(etapeDoc.id, uri, face);
+                if (done) etapeSuivante();
+              }}
             />
           )}
           {etapeDoc.type === 'selfie' && (
-            <ScannerSelfie key={`selfie-${docIndex}`} onValidate={() => etapeSuivante()} />
+            <ScannerSelfie
+              key={`selfie-${docIndex}`}
+              onValidate={uri => { enregistrerPiece(etapeDoc.id, uri); etapeSuivante(); }}
+            />
           )}
           {etapeDoc.type === 'texte' && (
-            <SaisieTexteDoc key={`texte-${docIndex}`} icone={etapeDoc.icone} placeholder={etapeDoc.placeholder} onValidate={() => etapeSuivante()} />
+            <SaisieTexteDoc
+              key={`texte-${docIndex}`}
+              icone={etapeDoc.icone}
+              placeholder={etapeDoc.placeholder}
+              onValidate={valeur => {
+                // Le NIU est délivré par l'administration fiscale : il est saisi
+                // par le sociétaire, jamais généré. On le conserve pour l'envoyer
+                // avec la demande d'ouverture.
+                if (etapeDoc.id === 'numero_societaire') setNiu(valeur);
+                etapeSuivante();
+              }}
+            />
           )}
           {etapeDoc.type === 'localisation' && (
             <LocalisationDoc key={`loc-${docIndex}`} onValidate={() => etapeSuivante()} />
@@ -310,7 +513,12 @@ export default function EcranOuvertureCompte() {
             </View>
             <View style={{ flex: 1, marginLeft: 12 }}>
               <Text style={s.apercuNom}>{type.label}</Text>
-              <Text style={s.apercuSous}>{type.fraisAdhesion.toLocaleString('fr-FR')} + {type.soldeMin.toLocaleString('fr-FR')} FCFA</Text>
+              <Text style={s.apercuSous}>
+                {type.fraisAdhesion.toLocaleString('fr-FR')} d'adhésion
+                + {type.partSocialeMin.toLocaleString('fr-FR')} de part sociale
+                + {type.fondsTrancheMin.toLocaleString('fr-FR')} de fonds de solidarité
+                {type.soldeMin > 0 && ` + ${type.soldeMin.toLocaleString('fr-FR')} en compte`}
+              </Text>
             </View>
             <View style={s.totalBadge}>
               <Text style={s.totalBadgeLbl}>Total</Text>
@@ -393,18 +601,21 @@ export default function EcranOuvertureCompte() {
           <LinearGradient colors={DegradeVert} style={s.succesIllus}>
             <Ionicons name="checkmark" size={48} color="#fff" />
           </LinearGradient>
-          <Text style={s.succesTitre}>Compte {type.code} ouvert !</Text>
+          <Text style={s.succesTitre}>Demande envoyée !</Text>
           <Text style={s.succesDesc}>
-            Votre compte <Text style={{ fontWeight: '700' }}>{type.label}</Text> a été créé avec succès.
+            Votre demande de <Text style={{ fontWeight: '700' }}>{type.label}</Text> est
+            au guichet de votre agence. La guichetière vérifie vos pièces, puis le chef
+            d'agence valide : vous serez notifié à chaque étape.
           </Text>
 
           <RecapFinancier
             lignes={[
-              { label: 'Frais d\'adhésion payés', montant: -type.fraisAdhesion, couleur: '#E53935' },
-              { label: 'dont fonds de solidarité', montant: -type.fondsTrancheMin, couleur: '#E53935' },
-              { label: 'Solde initial crédité', montant: type.soldeMin, couleur: C.primaire },
+              { label: 'Versé', montant: totalAPayer, couleur: C.primaire },
+              { label: 'Frais d\'adhésion', montant: -type.fraisAdhesion, couleur: '#E53935' },
+              { label: 'Souscription en part sociale', montant: -type.partSocialeMin, couleur: '#E53935' },
+              { label: 'Fonds de solidarité', montant: -type.fondsTrancheMin, couleur: '#E53935' },
             ]}
-            total={{ label: 'Solde disponible', montant: type.soldeMin }}
+            total={{ label: 'Solde à l\'activation', montant: type.soldeMin }}
           />
 
           <View style={s.refBox}>
@@ -477,6 +688,30 @@ function creerStyles(C: PaletteTheme) {
   etapeIconeBox: { width: 36, height: 36, borderRadius: 18, justifyContent: 'center', alignItems: 'center' },
   etapeLabel: { fontSize: 12, fontWeight: '600', color: C.texte, lineHeight: 17 },
   etapeType: { fontSize: 10, color: C.texteFaible, marginTop: 1 },
+
+  compteurBox: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 24,
+    backgroundColor: C.surface, borderRadius: 16, paddingVertical: 18,
+    borderWidth: 1.5, borderColor: C.bordure,
+  },
+  compteurBtn: {
+    width: 46, height: 46, borderRadius: 23,
+    justifyContent: 'center', alignItems: 'center',
+    borderWidth: 1.5, borderColor: C.primaire,
+  },
+  compteurBtnInactif: { borderColor: C.bordure },
+  compteurVal: { fontSize: 30, fontWeight: '900', color: C.primaire, minWidth: 54, textAlign: 'center' },
+  signataireCarte: {
+    flexDirection: 'row', alignItems: 'center', gap: 12,
+    backgroundColor: C.surface, borderRadius: 12, padding: 12, marginBottom: 8,
+  },
+  signataireNum: {
+    width: 28, height: 28, borderRadius: 14, backgroundColor: C.primaire,
+    justifyContent: 'center', alignItems: 'center',
+  },
+  signataireNumTxt: { color: '#fff', fontSize: 12, fontWeight: '800' },
+  signataireTitre: { fontSize: 13, fontWeight: '700', color: C.texte },
+  signataireDetail: { fontSize: 11, color: C.texteFaible, marginTop: 2 },
 
   collecteConteneur: { flex: 1, backgroundColor: '#000' },
   collecteEntete: { backgroundColor: '#1a1a1a', paddingHorizontal: 20, paddingVertical: 12 },

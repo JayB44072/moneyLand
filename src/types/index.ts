@@ -4,13 +4,44 @@ export interface Utilisateur {
   nom: string;
   telephone: string;
   email?: string;
-  numeroMembre: string;
+  /** Identifiant attribué par MoneyLand à l'inscription. */
+  numeroSocietaire: string;
+  /** Numéro d'Identifiant Unique de l'administration fiscale, saisi par le client. */
+  niu?: string;
+  /** Parts sociales acquises, en FCFA. */
+  partsSociales?: number;
+  /**
+   * Usager : a ouvert un compte. Membre : a complété sa part sociale à
+   * 14 000 FCFA, ce qui ouvre les dividendes et la participation à la gestion.
+   * Calculée par le serveur.
+   */
+  qualite?: 'usager' | 'membre';
   typeCompte: 'Usager' | 'Membre' | 'Entreprise' | 'Association';
   dateNaissance?: string;
   soldeTotal: number;
   avatar?: string;
+  /**
+   * Ville détectée par GPS, réécrite à chaque ouverture du profil. À ne pas
+   * confondre avec agenceCode : un client de l'agence de Bansoa peut très bien
+   * ouvrir l'application depuis Douala.
+   */
   localisation?: string;
+  /** Agence de rattachement, décidée à l'inscription et stable. */
+  agenceCode?: string;
 }
+
+/**
+ * Cycle de vie d'un compte, tel que le serveur le décide.
+ *
+ * en_attente     — au guichet, la guichetière vérifie les pièces
+ * transmis_chef  — vérifié, chez le chef d'agence pour décision
+ * actif          — ouvert, utilisable
+ * refuse         — dossier rejeté
+ * suspendu/ferme — accès coupé
+ */
+export type StatutCompte =
+  | 'en_attente' | 'transmis_chef' | 'en_attente_paiement'
+  | 'actif' | 'refuse' | 'expire' | 'suspendu' | 'ferme';
 
 export interface Compte {
   id: string;
@@ -19,6 +50,18 @@ export interface Compte {
   solde: number;
   devise: string;
   actif: boolean;
+  /**
+   * Statut complet. `actif` n'en est qu'un raccourci : réduire un dossier en
+   * attente à « inactif » laisserait croire au client que son compte a été
+   * fermé, alors qu'il est simplement en cours d'examen.
+   */
+  statut: StatutCompte;
+  /** Modalités d'adhésion à régler, une fois le dossier approuvé. */
+  montantAPayer: number;
+  /** Échéance du règlement ; null hors de la fenêtre de paiement. */
+  paiementAvant: string | null;
+  /** Renseigné en cas de refus, pour que le client sache pourquoi. */
+  motifRefus: string | null;
 }
 
 export interface Transaction {
@@ -50,7 +93,9 @@ export type TypeCredit =
   | 'Scolaire'
   | 'Agropastoral'
   | 'Commercial'
+  | 'Bayam-sellam'
   | 'Moto-taxi'
+  | 'Équipement'
   | 'Immobilier'
   | 'Divers';
 
@@ -203,18 +248,20 @@ export interface DemandeAide {
   compteDestination?: string;
 }
 
-export interface Agence {
-  nom: string;
-  telephone: string;
-  adresse?: string;
-}
+// L'agence est décrite dans constants/organisation.ts — source de vérité unique
+// partagée avec l'application desktop du personnel.
+export type { Agence, StatutAgence, TypeSite, RolePersonnel } from '../constants/organisation';
 
 export interface DonneesInscription {
   prenom: string;
   nom: string;
   dateNaissance: string;
   telephone: string;
+  /** Facultatif : un client peut s'inscrire sans adresse email. */
   email: string;
+  /** Code PIN à 6 chiffres — c'est lui qui sert à se connecter. */
   motDePasse: string;
   typeCompte: 'Usager' | 'Membre' | 'Entreprise' | 'Association';
+  /** Agence MoneyLand de rattachement, choisie à l'inscription. */
+  agenceCode: string;
 }

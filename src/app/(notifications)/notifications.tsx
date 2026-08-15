@@ -8,6 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useTheme, PaletteTheme } from '../../contexts/ThemeContext';
+import { notificationsApi, type NotificationApi } from '../../services/api/endpoints';
 
 export interface Notif {
   id: string; titre: string; message: string; date: string; lu: boolean;
@@ -66,6 +67,30 @@ const COULEURS_TYPE: Record<string, string> = {
   information: '#2196F3', rappel: '#FF9800',
 };
 
+/** Convertit une notification serveur vers la forme affichée par l'écran. */
+function versNotifLocale(n: NotificationApi): Notif {
+  const parType: Record<string, { type: Notif['type']; icone: string; couleur: string }> = {
+    transaction: { type: 'transaction', icone: 'swap-horizontal-outline', couleur: COULEURS_TYPE.transaction },
+    securite:    { type: 'alerte',      icone: 'shield-outline',          couleur: COULEURS_TYPE.alerte },
+    compte:      { type: 'information', icone: 'wallet-outline',          couleur: COULEURS_TYPE.information },
+    credit:      { type: 'rappel',      icone: 'cash-outline',            couleur: COULEURS_TYPE.rappel },
+    epargne:     { type: 'information', icone: 'trending-up-outline',     couleur: COULEURS_TYPE.transaction },
+    assurance:   { type: 'information', icone: 'shield-checkmark-outline', couleur: COULEURS_TYPE.information },
+    information: { type: 'information', icone: 'information-circle-outline', couleur: COULEURS_TYPE.information },
+  };
+  const forme = parType[n.type] ?? parType.information;
+  return {
+    id: n.id,
+    titre: n.titre,
+    message: n.message,
+    date: n.createdAt,
+    lu: n.lu,
+    icone: forme.icone,
+    couleur: forme.couleur,
+    type: forme.type,
+  };
+}
+
 export default function EcranNotifications() {
   const router = useRouter();
   const { C } = useTheme();
@@ -81,6 +106,15 @@ export default function EcranNotifications() {
   useFocusEffect(useCallback(() => { charger(); }, []));
 
   async function charger() {
+    // Les notifications viennent du serveur ; le cache local sert d'affichage
+    // hors ligne.
+    const res = await notificationsApi.liste();
+    if (res.succes) {
+      const converties = res.donnees.notifications.map(versNotifLocale);
+      setNotifs(converties);
+      AsyncStorage.setItem('@ml_notifs', JSON.stringify(converties)).catch(() => {});
+      return;
+    }
     try {
       const json = await AsyncStorage.getItem('@ml_notifs');
       setNotifs(json ? JSON.parse(json) : []);
@@ -94,6 +128,7 @@ export default function EcranNotifications() {
 
   async function marquerLu(id: string) {
     await sauvegarder(notifs.map(n => n.id === id ? { ...n, lu: true } : n));
+    notificationsApi.marquerLue(id).catch(() => {});
   }
 
   async function marquerNonLu(id: string) {
@@ -103,6 +138,7 @@ export default function EcranNotifications() {
 
   async function toutMarquerLu() {
     await sauvegarder(notifs.map(n => ({ ...n, lu: true })));
+    notificationsApi.toutMarquerLu().catch(() => {});
     setShowFiltres(false);
   }
 

@@ -19,6 +19,7 @@ import { useTheme, PaletteTheme } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
 import ChampSaisie from '../../components/ChampSaisie';
 import BoutonPrincipal from '../../components/BoutonPrincipal';
+import Tactile from '../../components/Tactile';
 import { validerMotDePasse } from '../../utils/validateurs';
 import { biometrieDisponible, getBiometrieActivee } from '../../services/serviceSecurite';
 
@@ -67,6 +68,8 @@ export default function EcranConnexion() {
   const translateAnim = useRef(new Animated.Value(40)).current;
   const cercle1Anim = useRef(new Animated.Value(0)).current;
   const cercle2Anim = useRef(new Animated.Value(0)).current;
+  // La carte du formulaire monte depuis le bas, juste après l'en-tête.
+  const carteAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     Animated.parallel([
@@ -74,13 +77,18 @@ export default function EcranConnexion() {
       Animated.spring(translateAnim, { toValue: 0, tension: 60, friction: 10, useNativeDriver: true }),
       Animated.timing(cercle1Anim, { toValue: 1, duration: 1000, useNativeDriver: true }),
       Animated.timing(cercle2Anim, { toValue: 1, duration: 1200, delay: 200, useNativeDriver: true }),
+      // Ressort tendu et court : la carte arrive vite et se cale net, sans
+      // le rebond mou d'une animation par défaut.
+      Animated.spring(carteAnim, {
+        toValue: 1, delay: 120, tension: 70, friction: 11, useNativeDriver: true,
+      }),
     ]).start();
   }, []);
 
   function valider(): boolean {
     const e: typeof erreurs = {};
     if (!validerTelephoneLocal(telephone)) e.identifiant = 'Numéro invalide (ex: 6 77 71 69 18)';
-    if (!validerMotDePasse(motDePasse)) e.motDePasse = 'Minimum 6 caractères requis';
+    if (!/^\d{4}$/.test(motDePasse)) e.motDePasse = 'Le code PIN contient 4 chiffres';
     setErreurs(e);
     return Object.keys(e).length === 0;
   }
@@ -134,12 +142,19 @@ export default function EcranConnexion() {
               resizeMode="cover"
             />
           </View>
-          <Text style={styles.nomApp}>MONEYLAND FINANCES</Text>
-          <Text style={styles.slogan}>"Riches et heureux ensemble, C'est possible !"</Text>
+          <Text style={styles.nomApp}>MyMOFI</Text>
+          <View style={styles.pastilleSlogan}>
+            <Text style={styles.slogan}>Votre partenaire financier</Text>
+          </View>
         </Animated.View>
       </LinearGradient>
 
-      <View style={styles.carte}>
+      <Animated.View style={[styles.carte, {
+        opacity: carteAnim,
+        transform: [{
+          translateY: carteAnim.interpolate({ inputRange: [0, 1], outputRange: [50, 0] }),
+        }],
+      }]}>
         <ScrollView
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
@@ -147,8 +162,8 @@ export default function EcranConnexion() {
           contentContainerStyle={styles.scrollContenu}
         >
           <View style={styles.poignee} />
-          <Text style={styles.titre}>Connexion</Text>
-          <Text style={styles.sousTitre}>Accédez à votre espace membre</Text>
+    
+          <Text style={styles.sousTitre}>Bienvenue sur votre espace MyMOFI</Text>
 
           <ChampSaisie
             label="Numéro de téléphone"
@@ -161,16 +176,18 @@ export default function EcranConnexion() {
           />
 
           <ChampSaisie
-            label="Mot de passe"
+            label="Code PIN"
             icone="lock-closed-outline"
             value={motDePasse}
-            onChangeText={v => { setMotDePasse(v); setErreurs(e => ({ ...e, motDePasse: undefined })); }}
+            onChangeText={v => { setMotDePasse(v.replace(/\D/g, '').slice(0, 6)); setErreurs(e => ({ ...e, motDePasse: undefined })); }}
             estMotDePasse
+            keyboardType="number-pad"
             erreur={erreurs.motDePasse}
+            placeholder="• • • • • •"
           />
 
           <TouchableOpacity onPress={() => router.push('/(auth)/oubli-mdp')} style={styles.lienMdp}>
-            <Text style={styles.texteOubli}>Mot de passe oublié ?</Text>
+            <Text style={styles.texteOubli}>Code PIN oublié ?</Text>
           </TouchableOpacity>
 
           <BoutonPrincipal
@@ -181,11 +198,20 @@ export default function EcranConnexion() {
           />
 
           {bioDispo && (
-            <TouchableOpacity style={styles.boutonBio} onPress={() => gererBiometrie(false)} disabled={chargement}>
-              <Ionicons name="finger-print-outline" size={22} color={C.primaire} />
+            <Tactile style={styles.boutonBio} onPress={() => gererBiometrie(false)} desactive={chargement}>
+              <View style={styles.bioIcone}>
+                <Ionicons name="finger-print-outline" size={20} color="#fff" />
+              </View>
               <Text style={styles.texteBio}>Connexion biométrique</Text>
-            </TouchableOpacity>
+            </Tactile>
           )}
+
+          {/* Marqueur de confiance, dans l'esprit des applications bancaires :
+              sobre, factuel, sous l'action principale. */}
+          <View style={styles.rangeeConfiance}>
+            <Ionicons name="shield-checkmark-outline" size={14} color={C.texteFaible} />
+            <Text style={styles.texteConfiance}>Connexion sécurisée — vos données sont chiffrées</Text>
+          </View>
 
           <View style={styles.separateur}>
             <View style={styles.ligneSep} />
@@ -193,16 +219,16 @@ export default function EcranConnexion() {
             <View style={styles.ligneSep} />
           </View>
 
-          <TouchableOpacity onPress={() => router.push('/(auth)/inscription')} style={styles.boutonInscription}>
+          <Tactile onPress={() => router.push('/(auth)/inscription')} style={styles.boutonInscription}>
             <Text style={styles.texteInscription}>
               Pas encore membre ?{' '}
               <Text style={styles.texteInscriptionAccent}>Créer un compte</Text>
             </Text>
-          </TouchableOpacity>
+          </Tactile>
 
-          <Text style={styles.footer}>Moneyland Finances © 2026 · Penka-Michel, Cameroun</Text>
+          <Text style={styles.footer}>MyMOFI © 2026 · Penka-Michel, Cameroun</Text>
         </ScrollView>
-      </View>
+      </Animated.View>
     </View>
   );
 }
@@ -227,13 +253,23 @@ function creerStyles(C: PaletteTheme) {
     zoneHaut: { alignItems: 'center', paddingHorizontal: 24 },
     logoConteneur: {
       width: 70, height: 70, borderRadius: 35,
-      overflow: 'hidden', marginBottom: 6,
+      overflow: 'hidden', marginBottom: 8,
       borderWidth: 2, borderColor: 'rgba(255,255,255,0.5)',
       backgroundColor: '#fff',
+      shadowColor: '#000', shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.18, shadowRadius: 10, elevation: 8,
     },
     logo: { width: '100%', height: '100%' },
-    nomApp: { color: '#fff', fontSize: 14, fontWeight: '800', letterSpacing: 2, marginBottom: 4 },
-    slogan: { color: 'rgba(255,255,255,0.82)', fontSize: 11, textAlign: 'center', fontStyle: 'italic', lineHeight: 16, paddingHorizontal: 16 },
+    nomApp: { color: '#fff', fontSize: 14, fontWeight: '800', letterSpacing: 2, marginBottom: 8 },
+    // Pilule translucide : la signature visuelle des tableaux de bord
+    // bancaires modernes, appliquée au slogan.
+    pastilleSlogan: {
+      backgroundColor: 'rgba(255,255,255,0.16)',
+      borderRadius: 999,
+      paddingHorizontal: 14,
+      paddingVertical: 5,
+    },
+    slogan: { color: 'rgba(255,255,255,0.92)', fontSize: 11, fontWeight: '600', textAlign: 'center' },
 
     carte: {
       flex: 1,
@@ -249,8 +285,10 @@ function creerStyles(C: PaletteTheme) {
     },
     scrollContenu: { paddingHorizontal: 28, paddingBottom: 20 },
     poignee: { width: 40, height: 4, borderRadius: 2, backgroundColor: C.bordure, alignSelf: 'center', marginTop: 10, marginBottom: 16 },
-    titre: { fontSize: 22, fontWeight: '800', color: C.texte, marginBottom: 2 },
-    sousTitre: { fontSize: 13, color: C.texteSecondaire, marginBottom: 18 },
+    // Titre lourd et resserré : il accroche l'œil dès l'ouverture, comme dans
+    // les applications grand public récentes.
+    titre: { fontSize: 28, fontWeight: '900', color: C.texte, letterSpacing: -0.8, marginBottom: 4 },
+    sousTitre: { fontSize: 14, color: C.texteSecondaire, marginBottom: 20 },
     lienMdp: { alignSelf: 'flex-end', marginBottom: 16, marginTop: -4 },
     texteOubli: { color: C.accent, fontSize: 13, fontWeight: '600' },
     bouton: { marginBottom: 14 },
@@ -258,18 +296,30 @@ function creerStyles(C: PaletteTheme) {
     ligneSep: { flex: 1, height: 1, backgroundColor: C.bordure },
     texteSep: { marginHorizontal: 12, color: C.texteSecondaire, fontSize: 13 },
     boutonInscription: {
-      alignItems: 'center', paddingVertical: 12,
-      borderRadius: 12, borderWidth: 1.5,
+      alignItems: 'center', paddingVertical: 14,
+      borderRadius: 16, borderWidth: 1.5,
       borderColor: C.primaire, marginBottom: 12,
     },
     texteInscription: { fontSize: 14, color: C.texteSecondaire },
-    texteInscriptionAccent: { color: C.primaire, fontWeight: '700' },
+    texteInscriptionAccent: { color: C.primaire, fontWeight: '800' },
     footer: { textAlign: 'center', color: C.texteFaible, fontSize: 11 },
     boutonBio: {
       flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10,
-      borderWidth: 1.5, borderColor: C.primaire, borderRadius: 12,
-      paddingVertical: 12, marginBottom: 14, backgroundColor: C.primaire + '10',
+      borderRadius: 14, paddingVertical: 10, marginBottom: 12,
+      backgroundColor: C.primaire + '12',
     },
-    texteBio: { color: C.primaire, fontSize: 14, fontWeight: '600' },
+    // Icône sur pastille pleine, comme les actions rapides des tableaux de
+    // bord bancaires : le blanc sur vert attire l'œil sans crier.
+    bioIcone: {
+      width: 34, height: 34, borderRadius: 10,
+      alignItems: 'center', justifyContent: 'center',
+      backgroundColor: C.primaire,
+    },
+    texteBio: { color: C.primaire, fontSize: 14, fontWeight: '700' },
+    rangeeConfiance: {
+      flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+      gap: 6, marginBottom: 14,
+    },
+    texteConfiance: { color: C.texteFaible, fontSize: 11.5 },
   });
 }

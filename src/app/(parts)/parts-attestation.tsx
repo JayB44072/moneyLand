@@ -60,7 +60,7 @@ export default function EcranAttestationParts() {
       <div class="sous">Membre sociétaire</div>
       <table>
         <tr><td class="cle">Date d'adhésion</td><td class="val">${dateAdhesion}</td></tr>
-        <tr><td class="cle">Numéro de membre</td><td class="val">${utilisateur?.numeroMembre ?? '—'}</td></tr>
+        <tr><td class="cle">N° sociétaire</td><td class="val">${utilisateur?.numeroSocietaire ?? '—'}</td></tr>
         <tr><td class="cle">Nombre de parts</td><td class="val">${nbParts}</td></tr>
       </table>
       <div class="mention">En foi de quoi, la présente attestation lui est délivrée pour servir et valoir ce que de droit.</div>
@@ -71,7 +71,7 @@ export default function EcranAttestationParts() {
     setGen(mode);
     try {
       const html = await construireHTML();
-      const nom = `Attestation_${utilisateur?.numeroMembre ?? 'membre'}`;
+      const nom = `Attestation_${utilisateur?.numeroSocietaire ?? 'societaire'}`;
       if (mode === 'download') await telechargerPDF(html, nom);
       else await partagerPDF(html, nom);
     } finally {
@@ -121,8 +121,8 @@ export default function EcranAttestationParts() {
               <Text style={s.attVal}>{dateAdhesion}</Text>
             </View>
             <View style={s.attLigne}>
-              <Text style={s.attCle}>Numéro de membre</Text>
-              <Text style={s.attVal}>{utilisateur?.numeroMembre ?? '—'}</Text>
+              <Text style={s.attCle}>N° sociétaire</Text>
+              <Text style={s.attVal}>{utilisateur?.numeroSocietaire ?? '—'}</Text>
             </View>
             <View style={s.attLigne}>
               <Text style={s.attCle}>Nombre de parts</Text>

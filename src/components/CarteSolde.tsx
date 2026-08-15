@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { DegradeVertClair } from '../constants/couleurs';
 import { formatMonnaie } from '../utils/formatMonnaie';
+import Tactile from './Tactile';
 import type { Compte } from '../types';
 
 interface Props {
@@ -23,14 +24,16 @@ export default function CarteSolde({ compte, afficherSolde: afficherInitial = tr
       style={s.carte}
     >
       <View style={s.entete}>
-        <Text style={s.typeCarte}>{compte.type}</Text>
-        <TouchableOpacity onPress={() => setAfficher(v => !v)}>
+        <View style={s.pastilleType}>
+          <Text style={s.typeCarte}>{compte.type}</Text>
+        </View>
+        <Tactile onPress={() => setAfficher(v => !v)} style={s.boutonOeil} intensite={0.88}>
           <Ionicons
             name={afficher ? 'eye-outline' : 'eye-off-outline'}
-            size={22}
+            size={20}
             color="#fff"
           />
-        </TouchableOpacity>
+        </Tactile>
       </View>
 
       <Text style={s.numero}>{numeroMasque}</Text>
@@ -62,12 +65,28 @@ const s = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 20,
   },
+  // Type du compte en pilule translucide plutôt qu'en texte nu : il se
+  // détache du dégradé sans avoir besoin d'être plus gros.
+  pastilleType: {
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+  },
   typeCarte: {
-    color: 'rgba(255,255,255,0.85)',
-    fontSize: 14,
-    fontWeight: '600',
-    letterSpacing: 0.5,
+    color: '#fff',
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.6,
     textTransform: 'uppercase',
+  },
+  boutonOeil: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.16)',
   },
   numero: {
     color: 'rgba(255,255,255,0.7)',

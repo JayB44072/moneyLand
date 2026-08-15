@@ -3,26 +3,25 @@ import { Alert } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Utilisateur, DonneesInscription } from '../types';
 import {
-  stockerMotDePasse, verifierMotDePasse, reinitialiserMotDePasse,
   getBiometrieActivee, setBiometrieActivee, biometrieDisponible,
   authentifierBiometrie, testerBiometrie, obtenirTypesBiometrie,
 } from '../services/serviceSecurite';
 import { configurerNotifications } from '../services/serviceNotifications';
+import { demarrerTempsReel, arreterTempsReel } from '../services/tempsReel';
+import { authApi, type UtilisateurApi } from '../services/api/endpoints';
 
 const CLE_SESSION = '@moneyland_session';
 const CLE_BIO_PROPOSE = '@ml_bio_propose';
 // Dernier utilisateur connecté — persiste après déconnexion pour la connexion biométrique
 const CLE_DERNIER = '@ml_dernier_user';
 const CLES_A_EFFACER = ['@ml_comptes', '@ml_transactions', '@ml_credits', '@ml_epargnes', '@ml_assurances', '@ml_notifs'];
-// Profil permanent par numéro — survit à la déconnexion
-const CLE_COMPTE = (tel: string) => `@ml_compte_${tel.replace(/\D/g, '')}`;
 
 interface ContexteAuth {
   utilisateur: Utilisateur | null;
   chargement: boolean;
   biometrieActivee: boolean;
   biometrieDispo: boolean;
-  connecter: (telephone: string, motDePasse: string) => Promise<void>;
+  connecter: (telephone: string, codePin: string) => Promise<void>;
   inscrire: (donnees: DonneesInscription) => Promise<void>;
   deconnecter: () => Promise<void>;
   mettreAJourProfil: (champs: Partial<Pick<Utilisateur, 'prenom' | 'nom' | 'email' | 'avatar' | 'localisation'>>) => Promise<void>;
@@ -31,6 +30,34 @@ interface ContexteAuth {
 }
 
 const AuthContext = createContext<ContexteAuth | null>(null);
+
+/**
+ * Convertit le profil renvoyé par l'API vers la forme utilisée par les écrans.
+ * Le prénom est le premier mot du nom complet — l'API stocke prenom/nom
+ * séparés mais expose nomComplet.
+ */
+function versUtilisateur(api: UtilisateurApi, complement?: Partial<Utilisateur>): Utilisateur {
+  const mots = api.nomComplet.trim().split(/\s+/);
+  return {
+    id: api.id,
+    prenom: complement?.prenom ?? mots[0] ?? '',
+    nom: complement?.nom ?? mots.slice(1).join(' '),
+    telephone: api.telephone,
+    email: api.email ?? undefined,
+    numeroSocietaire: api.numeroSocietaire ?? complement?.numeroSocietaire ?? '',
+    niu: api.niu ?? complement?.niu,
+    partsSociales: api.partsSociales ?? complement?.partsSociales ?? 0,
+    // La qualité vient du serveur, qui seul connaît les parts sociales. Sans
+    // réponse, on reste sur « usager » : ne jamais promettre la qualité de
+    // membre, qui ouvre des droits (dividendes, vote) qu'on ne peut pas tenir.
+    qualite: api.qualite ?? complement?.qualite ?? 'usager',
+    typeCompte: complement?.typeCompte ?? 'Usager',
+    dateNaissance: complement?.dateNaissance,
+    soldeTotal: 0,
+    agenceCode: api.agenceCode,
+    localisation: complement?.localisation,
+  };
+}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [utilisateur, setUtilisateur] = useState<Utilisateur | null>(null);
@@ -51,7 +78,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       ]);
       setBioDispo(dispo);
       setBioActivee(dispo && actif);
-      if (json) setUtilisateur(JSON.parse(json));
+      if (json) {
+        setUtilisateur(JSON.parse(json));
+        demarrerTempsReel().catch(() => {});
+      }
     } catch {
       // session invalide
     } finally {
@@ -65,14 +95,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const dispo = await biometrieDisponible();
       if (!dispo) return;
       const actif = await getBiometrieActivee();
-      if (actif) return; // déjà activée
+      if (actif) return;
       const dejaPropose = await AsyncStorage.getItem(CLE_BIO_PROPOSE);
-      if (dejaPropose) return; // déjà proposé
+      if (dejaPropose) return;
 
       const type = await obtenirTypesBiometrie();
       await AsyncStorage.setItem(CLE_BIO_PROPOSE, 'true');
 
-      // Petit délai pour laisser l'UI s'initialiser
       setTimeout(() => {
         Alert.alert(
           `Activer ${type} ?`,
@@ -96,69 +125,50 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch {}
   }
 
-  const connecter = useCallback(async (telephone: string, motDePasse: string) => {
-    if (motDePasse.length < 6) throw new Error('Mot de passe trop court (minimum 6 caractères)');
-
-    const telNormalise = telephone.replace(/\D/g, '');
-
-    // Cherche le profil permanent enregistré pour ce numéro
-    const jsonCompte = await AsyncStorage.getItem(CLE_COMPTE(telNormalise));
-    if (!jsonCompte) throw new Error('Aucun compte trouvé pour ce numéro. Veuillez vous inscrire.');
-
-    const user: Utilisateur = JSON.parse(jsonCompte);
-    const ok = await verifierMotDePasse(telNormalise, motDePasse);
-    if (!ok) throw new Error('Mot de passe incorrect');
-
-    // Restaure la session et les données financières de cet utilisateur
+  async function installerSession(user: Utilisateur) {
     await AsyncStorage.setItem(CLE_SESSION, JSON.stringify(user));
-    await AsyncStorage.setItem(CLE_DERNIER, telNormalise);
+    await AsyncStorage.setItem(CLE_DERNIER, user.telephone.replace(/\D/g, ''));
     setUtilisateur(user);
     await configurerNotifications();
+    await demarrerTempsReel();
+  }
+
+  const connecter = useCallback(async (telephone: string, codePin: string) => {
+    const res = await authApi.connexionClient(telephone, codePin);
+    if (!res.succes) throw new Error(res.erreur);
+
+    const user = versUtilisateur(res.donnees);
+    await installerSession(user);
     await proposerBiometrie(user.prenom);
   }, []);
 
   const inscrire = useCallback(async (donnees: DonneesInscription) => {
-    await new Promise(r => setTimeout(r, 800));
-    await AsyncStorage.multiRemove(CLES_A_EFFACER);
-    await AsyncStorage.removeItem(CLE_BIO_PROPOSE);
-
-    const user: Utilisateur = {
-      id: `usr-${Date.now()}`,
+    const res = await authApi.inscriptionClient({
       prenom: donnees.prenom,
       nom: donnees.nom,
       telephone: donnees.telephone,
-      email: donnees.email,
-      numeroMembre: `ML-2026-${Math.floor(Math.random() * 9000) + 1000}`,
+      email: donnees.email?.trim() || undefined,
+      codePin: donnees.motDePasse,
+      agenceCode: donnees.agenceCode,
+    });
+    if (!res.succes) throw new Error(res.erreur);
+
+    await AsyncStorage.multiRemove(CLES_A_EFFACER);
+    await AsyncStorage.removeItem(CLE_BIO_PROPOSE);
+
+    const user = versUtilisateur(res.donnees, {
+      prenom: donnees.prenom,
+      nom: donnees.nom,
       typeCompte: donnees.typeCompte,
       dateNaissance: donnees.dateNaissance,
-      soldeTotal: 0,
-    };
-
-    const telNormalise = donnees.telephone.replace(/\D/g, '');
-    await Promise.all([
-      AsyncStorage.setItem(CLE_SESSION, JSON.stringify(user)),
-      AsyncStorage.setItem(CLE_COMPTE(telNormalise), JSON.stringify(user)),
-      AsyncStorage.setItem(CLE_DERNIER, telNormalise),
-      stockerMotDePasse(telNormalise, donnees.motDePasse),
-    ]);
-
-    const notifBienvenue = [{
-      id: `notif-${Date.now()}`,
-      titre: 'Bienvenue chez Moneyland Finances !',
-      message: `Bonjour ${donnees.prenom}, votre compte est activé. Ouvrez votre premier compte bancaire pour commencer.`,
-      date: new Date().toISOString(),
-      lu: false,
-      icone: 'checkmark-circle-outline',
-      couleur: '#1A6B2F',
-    }];
-    await AsyncStorage.setItem('@ml_notifs', JSON.stringify(notifBienvenue));
-
-    setUtilisateur(user);
-    await configurerNotifications();
+    });
+    await installerSession(user);
     await proposerBiometrie(donnees.prenom);
   }, []);
 
   const deconnecter = useCallback(async () => {
+    arreterTempsReel();
+    await authApi.deconnexion().catch(() => {});
     await AsyncStorage.multiRemove([CLE_SESSION, ...CLES_A_EFFACER]);
     setUtilisateur(null);
     setBioActivee(false);
@@ -167,11 +177,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const mettreAJourProfil = useCallback(async (champs: Partial<Pick<Utilisateur, 'prenom' | 'nom' | 'email' | 'avatar' | 'localisation'>>) => {
     if (!utilisateur) return;
     const mis = { ...utilisateur, ...champs };
-    const telNormalise = utilisateur.telephone.replace(/\D/g, '');
-    await Promise.all([
-      AsyncStorage.setItem(CLE_SESSION, JSON.stringify(mis)),
-      AsyncStorage.setItem(CLE_COMPTE(telNormalise), JSON.stringify(mis)),
-    ]);
+    await AsyncStorage.setItem(CLE_SESSION, JSON.stringify(mis));
     setUtilisateur(mis);
   }, [utilisateur]);
 
@@ -183,18 +189,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const connecterBiometrie = useCallback(async (): Promise<boolean> => {
     const ok = await authentifierBiometrie();
     if (ok) {
-      // Session courante, sinon on restaure le dernier utilisateur connecté
-      let json = await AsyncStorage.getItem(CLE_SESSION);
-      if (!json) {
-        const dernier = await AsyncStorage.getItem(CLE_DERNIER);
-        if (dernier) json = await AsyncStorage.getItem(CLE_COMPTE(dernier));
-      }
+      // La biométrie restaure la session locale ; le jeton JWT stocké est
+      // réutilisé tant qu'il n'a pas expiré.
+      const json = await AsyncStorage.getItem(CLE_SESSION);
       if (json) {
         const user = JSON.parse(json);
-        await AsyncStorage.setItem(CLE_SESSION, JSON.stringify(user));
         setUtilisateur(user);
         await configurerNotifications();
+        await demarrerTempsReel();
+        return true;
       }
+      return false;
     }
     return ok;
   }, []);

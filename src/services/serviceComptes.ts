@@ -1,99 +1,151 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Compte, Transaction } from '../types';
+import { comptesApi, transactionsApi, type CompteApi, type TransactionApi } from './api/endpoints';
+import { clientIdCourant } from './api/session';
 import { envoyerNotifLocale } from './serviceNotifications';
+
+// ─── Cache local ─────────────────────────────────────────────
 
 const CLE_COMPTES      = '@ml_comptes';
 const CLE_TRANSACTIONS = '@ml_transactions';
 
-/* ── Comptes ──────────────────────────────────────────────── */
+function fromCompteApi(api: CompteApi): Compte {
+  return {
+    id: api.id,
+    type: api.type,
+    numero: api.numeroCompte,
+    solde: api.solde,
+    devise: 'FCFA',
+    actif: api.statut === 'actif',
+    statut: (api.statut ?? 'en_attente') as Compte['statut'],
+    montantAPayer: api.montantAPayer ?? 0,
+    paiementAvant: api.paiementAvant ?? null,
+    motifRefus: api.motifRefus ?? null,
+  };
+}
+
+function fromTransactionApi(api: TransactionApi): Transaction {
+  return {
+    id: api.id,
+    libelle: api.description ?? api.type,
+    montant: api.montant,
+    sens: api.soldeApres >= api.soldeAvant ? 'entrant' : 'sortant',
+    date: api.createdAt,
+    compteId: api.compteId,
+    statut: api.statut === 'effectuee' ? 'effectue'
+          : api.statut === 'en_attente_validation' ? 'en_attente'
+          : 'echoue',
+    reference: api.reference,
+  };
+}
+
+async function lireCache<T>(cle: string): Promise<T[]> {
+  try {
+    const json = await AsyncStorage.getItem(cle);
+    return json ? (JSON.parse(json) as T[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+async function ecrireCache<T>(cle: string, donnees: T[]): Promise<void> {
+  try {
+    await AsyncStorage.setItem(cle, JSON.stringify(donnees));
+  } catch {}
+}
+
+// ─── Comptes ──────────────────────────────────────────────────
 
 export async function obtenirComptes(): Promise<Compte[]> {
-  const json = await AsyncStorage.getItem(CLE_COMPTES);
-  return json ? JSON.parse(json) : [];
-}
-
-export async function creerCompte(type: string, label: string): Promise<Compte> {
-  const comptes = await obtenirComptes();
-  const numero = `${type.substring(0, 3).toUpperCase()}-${new Date().getFullYear()}-${Math.floor(Math.random() * 9000) + 1000}`;
-  const nouveau: Compte = {
-    id: `cpt-${Date.now()}`,
-    type: label,
-    numero,
-    solde: 0,
-    devise: 'FCFA',
-    actif: true,
-  };
-  await AsyncStorage.setItem(CLE_COMPTES, JSON.stringify([...comptes, nouveau]));
-  return nouveau;
-}
-
-export async function mettreAJourSolde(compteId: string, montant: number): Promise<void> {
-  const comptes = await obtenirComptes();
-  const compte = comptes.find(c => c.id === compteId);
-  if (!compte) throw new Error('Compte introuvable');
-  const nouveauSolde = compte.solde + montant;
-  if (nouveauSolde < 0) {
-    throw new Error(`Solde insuffisant (disponible : ${compte.solde.toLocaleString('fr-FR')} FCFA)`);
+  const clientId = await clientIdCourant();
+  if (clientId) {
+    const res = await comptesApi.mesComptes(clientId);
+    if (res.succes) {
+      const comptes = res.donnees.map(fromCompteApi);
+      await ecrireCache(CLE_COMPTES, comptes);
+      return comptes;
+    }
   }
-  const maj = comptes.map(c =>
-    c.id === compteId ? { ...c, solde: nouveauSolde } : c
-  );
-  await AsyncStorage.setItem(CLE_COMPTES, JSON.stringify(maj));
+  return lireCache<Compte>(CLE_COMPTES);
 }
 
-/* ── Transactions ─────────────────────────────────────────── */
+export async function calculerSoldeTotal(): Promise<number> {
+  const comptes = await obtenirComptes();
+  return comptes.reduce((total, c) => total + c.solde, 0);
+}
+
+// ─── Transactions ─────────────────────────────────────────────
 
 export async function obtenirTransactions(limite = 10): Promise<Transaction[]> {
-  const json = await AsyncStorage.getItem(CLE_TRANSACTIONS);
-  const toutes: Transaction[] = json ? JSON.parse(json) : [];
-  return toutes.slice(0, limite);
+  const res = await transactionsApi.historique(undefined, limite);
+  if (res.succes) {
+    const txns = res.donnees.map(fromTransactionApi);
+    await ecrireCache(CLE_TRANSACTIONS, txns);
+    return txns;
+  }
+  const cache = await lireCache<Transaction>(CLE_TRANSACTIONS);
+  return cache.slice(0, limite);
 }
 
 export async function obtenirTransactionsCompte(compteId: string): Promise<Transaction[]> {
-  const json = await AsyncStorage.getItem(CLE_TRANSACTIONS);
-  const toutes: Transaction[] = json ? JSON.parse(json) : [];
-  return toutes.filter(t => t.compteId === compteId);
+  const res = await transactionsApi.historique(compteId, 100);
+  if (res.succes) return res.donnees.map(fromTransactionApi);
+  const cache = await lireCache<Transaction>(CLE_TRANSACTIONS);
+  return cache.filter(t => t.compteId === compteId);
 }
 
-async function ajouterTransaction(t: Omit<Transaction, 'id' | 'date' | 'statut' | 'reference'>): Promise<Transaction> {
-  const json = await AsyncStorage.getItem(CLE_TRANSACTIONS);
-  const toutes: Transaction[] = json ? JSON.parse(json) : [];
-  const nouvelle: Transaction = {
-    ...t,
-    id: `txn-${Date.now()}`,
-    date: new Date().toISOString().split('T')[0],
-    statut: 'effectue',
-    reference: `REF-${Date.now()}`,
-  };
-  await AsyncStorage.setItem(CLE_TRANSACTIONS, JSON.stringify([nouvelle, ...toutes]));
-  return nouvelle;
-}
+// ─── Écritures ────────────────────────────────────────────────
 
-// Mouvement de compte atomique : met à jour le solde (échoue si insuffisant)
-// puis enregistre la transaction. Utilisé par épargne, crédits et assurances.
+/**
+ * Mouvement interne — utilisé par les services qui gèrent encore leur propre
+ * logique locale (épargne classique, tontine). Dès que ces services migrent
+ * vers leurs propres endpoints, cette fonction disparaît.
+ */
 export async function enregistrerMouvementCompte(params: {
   compteId: string;
   libelle: string;
   montant: number;
   sens: 'entrant' | 'sortant';
 }): Promise<Transaction> {
-  await mettreAJourSolde(params.compteId, params.sens === 'entrant' ? params.montant : -params.montant);
-  return ajouterTransaction({
+  const charge = {
+    compteId: params.compteId,
+    montant: params.montant,
+    description: params.libelle,
+  };
+
+  const res = params.sens === 'entrant'
+    ? await transactionsApi.depot(charge)
+    : await transactionsApi.retrait(charge);
+
+  if (res.succes) return fromTransactionApi(res.donnees);
+
+  if (!res.horsLigne) throw new Error(res.erreur);
+
+  // Hors ligne — opération en file, on retourne un objet provisoire
+  const provisoire: Transaction = {
+    id: `txn-hors-${Date.now()}`,
     libelle: params.libelle,
     montant: params.montant,
     sens: params.sens,
+    date: new Date().toISOString(),
     compteId: params.compteId,
-  });
+    statut: 'en_attente',
+    reference: `REF-HORS-${Date.now()}`,
+  };
+  const cache = await lireCache<Transaction>(CLE_TRANSACTIONS);
+  await ecrireCache(CLE_TRANSACTIONS, [provisoire, ...cache]);
+  return provisoire;
 }
 
-/* ── Opérations ───────────────────────────────────────────── */
-
-async function ajouterNotification(notif: { titre: string; message: string; icone: string; couleur: string }) {
-  const json = await AsyncStorage.getItem('@ml_notifs');
-  const notifs = json ? JSON.parse(json) : [];
-  const nouvelle = { id: `notif-${Date.now()}`, ...notif, date: new Date().toISOString(), lu: false };
-  await AsyncStorage.setItem('@ml_notifs', JSON.stringify([nouvelle, ...notifs]));
+export async function mettreAJourSolde(compteId: string, montant: number): Promise<void> {
+  // La mise à jour du solde est maintenant gérée côté serveur. Cette fonction
+  // existe uniquement pour ne pas casser les appels existants dans les services
+  // locaux en attente de migration. Elle n'a aucun effet local.
+  void compteId;
+  void montant;
 }
+
+// ─── Dépôt / Retrait / Transfert ─────────────────────────────
 
 export async function effectuerDepot(params: {
   compteId: string;
@@ -101,25 +153,24 @@ export async function effectuerDepot(params: {
   operateur: string;
   telephone: string;
 }): Promise<{ succes: boolean; reference: string }> {
-  await new Promise(r => setTimeout(r, 1000));
-  const t = await enregistrerMouvementCompte({
+  const res = await transactionsApi.depot({
     compteId: params.compteId,
-    libelle: `Dépôt Mobile Money ${params.operateur}`,
     montant: params.montant,
-    sens: 'entrant',
+    description: `Dépôt Mobile Money ${params.operateur}`,
   });
-  await ajouterNotification({
-    titre: 'Dépôt reçu',
-    message: `Votre dépôt de ${params.montant.toLocaleString('fr-FR')} FCFA via ${params.operateur} a été crédité. Réf: ${t.reference ?? ''}`,
-    icone: 'arrow-down-circle-outline',
-    couleur: '#2E7D32',
-  });
+
+  const reference = res.succes
+    ? res.donnees.reference
+    : `REF-HORS-${Date.now()}`;
+
   await envoyerNotifLocale({
     titre: 'Dépôt reçu ✅',
     message: `+${params.montant.toLocaleString('fr-FR')} FCFA via ${params.operateur}`,
     canal: 'transactions',
   });
-  return { succes: true, reference: t.reference ?? '' };
+
+  if (!res.succes && !res.horsLigne) throw new Error(res.erreur);
+  return { succes: true, reference };
 }
 
 export async function effectuerRetrait(params: {
@@ -128,25 +179,24 @@ export async function effectuerRetrait(params: {
   operateur: string;
   telephone: string;
 }): Promise<{ succes: boolean; reference: string }> {
-  await new Promise(r => setTimeout(r, 1000));
-  const t = await enregistrerMouvementCompte({
+  const res = await transactionsApi.retrait({
     compteId: params.compteId,
-    libelle: `Retrait Mobile Money ${params.operateur}`,
     montant: params.montant,
-    sens: 'sortant',
+    description: `Retrait Mobile Money ${params.operateur}`,
   });
-  await ajouterNotification({
-    titre: 'Retrait effectué',
-    message: `${params.montant.toLocaleString('fr-FR')} FCFA retirés via ${params.operateur} sur le ${params.telephone}. Réf: ${t.reference ?? ''}`,
-    icone: 'arrow-up-circle-outline',
-    couleur: '#E65100',
-  });
+
+  const reference = res.succes
+    ? res.donnees.reference
+    : `REF-HORS-${Date.now()}`;
+
   await envoyerNotifLocale({
     titre: 'Retrait effectué',
     message: `-${params.montant.toLocaleString('fr-FR')} FCFA via ${params.operateur}`,
     canal: 'transactions',
   });
-  return { succes: true, reference: t.reference ?? '' };
+
+  if (!res.succes && !res.horsLigne) throw new Error(res.erreur);
+  return { succes: true, reference };
 }
 
 export async function effectuerTransfertCompte(params: {
@@ -156,28 +206,23 @@ export async function effectuerTransfertCompte(params: {
   frais: number;
   motif: string;
 }): Promise<{ succes: boolean; reference: string }> {
-  const total = params.montant + params.frais;
-  const t = await enregistrerMouvementCompte({
+  // Le serveur gère les frais ; on envoie le montant net.
+  const res = await transactionsApi.retrait({
     compteId: params.compteId,
-    libelle: `Transfert vers ${params.destinataire}${params.motif ? ' — ' + params.motif : ''}`,
-    montant: total,
-    sens: 'sortant',
+    montant: params.montant + params.frais,
+    description: `Transfert vers ${params.destinataire}${params.motif ? ' — ' + params.motif : ''}`,
   });
-  await ajouterNotification({
-    titre: 'Transfert effectué',
-    message: `${params.montant.toLocaleString('fr-FR')} FCFA envoyés au ${params.destinataire}${params.motif ? ' — ' + params.motif : ''} (frais : ${params.frais.toLocaleString('fr-FR')} FCFA). Réf: ${t.reference ?? ''}`,
-    icone: 'swap-horizontal-outline',
-    couleur: '#FF6F00',
-  });
+
+  const reference = res.succes
+    ? res.donnees.reference
+    : `REF-HORS-${Date.now()}`;
+
   await envoyerNotifLocale({
     titre: 'Transfert effectué',
-    message: `-${total.toLocaleString('fr-FR')} FCFA → ${params.destinataire}`,
+    message: `-${(params.montant + params.frais).toLocaleString('fr-FR')} FCFA → ${params.destinataire}`,
     canal: 'transactions',
   });
-  return { succes: true, reference: t.reference ?? '' };
-}
 
-export async function calculerSoldeTotal(): Promise<number> {
-  const comptes = await obtenirComptes();
-  return comptes.reduce((total, c) => total + c.solde, 0);
+  if (!res.succes && !res.horsLigne) throw new Error(res.erreur);
+  return { succes: true, reference };
 }

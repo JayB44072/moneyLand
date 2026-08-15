@@ -9,6 +9,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme, PaletteTheme } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { pinDefini, verifierPIN, stockerPIN, obtenirPIN, obtenirMotDePasse } from '../../services/serviceSecurite';
+import { PART_SOCIALE_MEMBRE_COMPLETE } from '../../constants/organisation';
 
 export default function EcranInformationsPerso() {
   const router = useRouter();
@@ -134,7 +135,25 @@ export default function EcranInformationsPerso() {
             </Text>
           </View>
           <Text style={s.avatarNom}>{utilisateur?.prenom} {utilisateur?.nom}</Text>
-          <Text style={s.avatarMembre}>{utilisateur?.numeroMembre}</Text>
+          <Text style={s.avatarMembre}>{utilisateur?.numeroSocietaire}</Text>
+
+          {/* Usager tant que la part sociale n'est pas complétée à 14 000 FCFA. */}
+          <View style={[s.qualiteBadge, utilisateur?.qualite === 'membre' && s.qualiteBadgeMembre]}>
+            <Ionicons
+              name={utilisateur?.qualite === 'membre' ? 'ribbon' : 'person-outline'}
+              size={12}
+              color={utilisateur?.qualite === 'membre' ? '#a16207' : C.texteSecondaire}
+            />
+            <Text style={[s.qualiteTxt, utilisateur?.qualite === 'membre' && s.qualiteTxtMembre]}>
+              {utilisateur?.qualite === 'membre' ? 'Membre' : 'Usager'}
+            </Text>
+          </View>
+          {utilisateur?.qualite !== 'membre' && (
+            <Text style={s.qualiteAide}>
+              Complétez votre part sociale à {PART_SOCIALE_MEMBRE_COMPLETE.toLocaleString('fr-FR')} FCFA
+              pour devenir membre
+            </Text>
+          )}
         </View>
 
         <View style={s.infoNote}>
@@ -150,6 +169,8 @@ export default function EcranInformationsPerso() {
           <Ligne icone="call-outline"        label="Numéro de téléphone" valeur={utilisateur?.telephone ?? ''} />
           <View style={s.sep} />
           <Ligne icone="location-outline"    label="Localisation"        valeur={utilisateur?.localisation ?? ''} />
+          <View style={s.sep} />
+          <Ligne icone="finger-print-outline" label="N° identifiant unique" valeur={utilisateur?.niu ?? '—'} />
           <View style={s.sep} />
           <Ligne icone="keypad-outline"      label="Code PIN"            valeur={pinValeur} sensible visible={voirPin} onToggle={() => setVoirPin(v => !v)} />
           <View style={s.sep} />
@@ -196,6 +217,18 @@ function creerStyles(C: PaletteTheme) {
     avatarTxt: { color: '#fff', fontSize: 28, fontWeight: '800' },
     avatarNom: { fontSize: 18, fontWeight: '800', color: C.texte },
     avatarMembre: { fontSize: 13, color: C.texteSecondaire, marginTop: 2 },
+    qualiteBadge: {
+      flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 8,
+      paddingHorizontal: 10, paddingVertical: 4, borderRadius: 100,
+      backgroundColor: C.surface2, borderWidth: 1, borderColor: C.bordure,
+    },
+    qualiteBadgeMembre: { backgroundColor: '#fef9c3', borderColor: '#fde047' },
+    qualiteTxt: { fontSize: 12, fontWeight: '700', color: C.texteSecondaire },
+    qualiteTxtMembre: { color: '#a16207' },
+    qualiteAide: {
+      fontSize: 11, color: C.texteFaible, marginTop: 6,
+      textAlign: 'center', paddingHorizontal: 24, lineHeight: 16,
+    },
 
     infoNote: {
       flexDirection: 'row', alignItems: 'center', gap: 8,

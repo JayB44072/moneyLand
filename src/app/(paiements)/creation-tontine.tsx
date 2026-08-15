@@ -363,7 +363,7 @@ export default function EcranCreationTontine() {
                           </View>
                         </View>
                         <Text style={s.membreTrouveTel}>{membreTrouve.telephone}</Text>
-                        <Text style={s.membreTrouveRef}>{membreTrouve.numeroMembre}</Text>
+                        <Text style={s.membreTrouveRef}>{membreTrouve.numeroSocietaire}</Text>
                       </View>
                     </View>
                     <TouchableOpacity style={s.btnAjouter} onPress={ajouterTrouve}>

@@ -1,3 +1,7 @@
+import {
+  CONDITIONS_ADHESION, montantOuverture, type CodeProduitCompte,
+} from './organisation';
+
 export type TypeEtapeDoc = 'scan' | 'texte' | 'localisation' | 'selfie';
 
 export interface EtapeDoc {
@@ -9,18 +13,34 @@ export interface EtapeDoc {
   placeholder?: string;
 }
 
+/**
+ * Présentation d'un produit dans l'app.
+ *
+ * Les montants ne sont PAS redéclarés ici : ils viennent de
+ * CONDITIONS_ADHESION, seule source de vérité partagée avec le desktop et le
+ * backend. Ce fichier ne porte que l'habillage (icône, couleur) et les pièces
+ * à collecter.
+ */
 export interface TypeCompte {
   id: string;
-  code: string;
+  code: CodeProduitCompte;
   label: string;
   desc: string;
   icone: string;
   couleur: string;
   couleurTexte: string;
-  fraisAdhesion: number;
-  soldeMin: number;
-  fondsTrancheMin: number;
+  /** Association et entreprise : pièces exigées pour chaque signataire. */
+  aSignataires?: boolean;
   etapes: EtapeDoc[];
+
+  // Montants dérivés de la plaquette commerciale.
+  fraisAdhesion: number;
+  partSocialeMin: number;
+  fondsTrancheMin: number;
+  /** Solde qui doit rester en compte. */
+  soldeMin: number;
+  /** Somme totale à verser à l'ouverture. */
+  totalAPayer: number;
 }
 
 const ETAPE_NUMERO_SOCIÉTAIRE: EtapeDoc = {
@@ -38,12 +58,27 @@ const ETAPE_SELFIE: EtapeDoc = {
   icone: 'camera-outline',
 };
 
-export const TYPES_COMPTES: TypeCompte[] = [
-  {
+/** Assemble un produit en puisant ses montants dans la source partagée. */
+function produit(
+  base: Omit<TypeCompte,
+    'fraisAdhesion' | 'partSocialeMin' | 'fondsTrancheMin' | 'soldeMin' | 'totalAPayer'>,
+): TypeCompte {
+  const c = CONDITIONS_ADHESION[base.code];
+  return {
+    ...base,
+    fraisAdhesion: c.fraisAdhesion,
+    partSocialeMin: c.partSocialeMin,
+    fondsTrancheMin: c.fondsSolidarite,
+    soldeMin: c.minimumEnCompte,
+    totalAPayer: montantOuverture(base.code),
+  };
+}
+
+const CATALOGUE: TypeCompte[] = [
+  produit({
     id: 'epargne', code: 'EAV', label: 'Compte Épargne Classique',
     desc: 'Épargnez à votre rythme · Taux d\'intérêt 5% /an',
     icone: 'trending-up-outline', couleur: '#E8F5E9', couleurTexte: '#2E7D32',
-    fraisAdhesion: 2500, soldeMin: 5000, fondsTrancheMin: 400,
     etapes: [
       ETAPE_NUMERO_SOCIÉTAIRE,
       { id: 'photo1', label: 'Photo d\'identité 4×4 — 1ère photo', type: 'scan', icone: 'image-outline' },
@@ -52,12 +87,11 @@ export const TYPES_COMPTES: TypeCompte[] = [
       ETAPE_SELFIE,
       { id: 'localisation', label: 'Plan de localisation du domicile', type: 'localisation', icone: 'location-outline' },
     ],
-  },
-  {
+  }),
+  produit({
     id: 'cheque', code: 'CC', label: 'Compte Chèque',
     desc: 'Transactions quotidiennes · Retrait libre',
     icone: 'card-outline', couleur: '#E3F2FD', couleurTexte: '#1565C0',
-    fraisAdhesion: 2500, soldeMin: 5000, fondsTrancheMin: 400,
     etapes: [
       ETAPE_NUMERO_SOCIÉTAIRE,
       { id: 'photo1', label: 'Photo d\'identité 4×4 — 1ère photo', type: 'scan', icone: 'image-outline' },
@@ -66,30 +100,28 @@ export const TYPES_COMPTES: TypeCompte[] = [
       ETAPE_SELFIE,
       { id: 'localisation', label: 'Plan de localisation de l\'activité ou du domicile', type: 'localisation', icone: 'location-outline' },
     ],
-  },
-  {
+  }),
+  produit({
     id: 'association', code: 'CA', label: 'Compte Association / GIC',
     desc: 'Gestion financière collective · GIC, coopérative, ONG',
     icone: 'ribbon-outline', couleur: '#FCE4EC', couleurTexte: '#880E4F',
-    fraisAdhesion: 5000, soldeMin: 29000, fondsTrancheMin: 4000,
+    aSignataires: true,
     etapes: [
       ETAPE_NUMERO_SOCIÉTAIRE,
-      { id: 'cni_signataires', label: 'CNI + photo 4×4 de chaque signataire', type: 'scan', icone: 'id-card-outline', rectoVerso: true },
       ETAPE_SELFIE,
       { id: 'recepisse', label: 'Récépissé de déclaration (copie certifiée conforme)', type: 'scan', icone: 'document-outline' },
       { id: 'statuts', label: 'Statuts de l\'association (copie certifiée conforme)', type: 'scan', icone: 'document-text-outline' },
       { id: 'pv_election', label: 'PV d\'élection des membres du bureau (certifié conforme)', type: 'scan', icone: 'document-text-outline' },
       { id: 'pv_signataires', label: 'PV de l\'assemblée désignant les signataires (certifié conforme)', type: 'scan', icone: 'document-text-outline' },
     ],
-  },
-  {
+  }),
+  produit({
     id: 'entreprise', code: 'CE', label: 'Compte Entreprise',
     desc: 'Solutions financières professionnelles',
     icone: 'business-outline', couleur: '#E0F2F1', couleurTexte: '#004D40',
-    fraisAdhesion: 5000, soldeMin: 24000, fondsTrancheMin: 4000,
+    aSignataires: true,
     etapes: [
       ETAPE_NUMERO_SOCIÉTAIRE,
-      { id: 'cni_signataires', label: 'CNI + photo 4×4 de chaque signataire', type: 'scan', icone: 'id-card-outline', rectoVerso: true },
       ETAPE_SELFIE,
       { id: 'contribuable', label: 'Carte de contribuable', type: 'scan', icone: 'card-outline' },
       { id: 'non_redevance', label: 'Attestation de Non Redevance en cours de validité', type: 'scan', icone: 'document-outline' },
@@ -98,8 +130,45 @@ export const TYPES_COMPTES: TypeCompte[] = [
       { id: 'pouvoir_dirigeants', label: 'Pouvoir des dirigeants', type: 'scan', icone: 'document-text-outline' },
       { id: 'localisation', label: 'Plan de localisation de l\'entreprise', type: 'localisation', icone: 'location-outline' },
     ],
-  },
+  }),
 ];
+
+/**
+ * Produits classés du moins cher au plus cher.
+ *
+ * Le client compare d'abord ce qu'il doit sortir de sa poche : présenter le
+ * compte le plus accessible en premier évite qu'il renonce devant un montant
+ * qui ne le concerne pas.
+ */
+export const TYPES_COMPTES: TypeCompte[] = [...CATALOGUE].sort(
+  (a, b) => a.totalAPayer - b.totalAPayer,
+);
+
+/**
+ * Pièces exigées de chaque signataire d'un compte association ou entreprise.
+ * Elles sont demandées une fois par signataire, après avoir saisi leur nombre.
+ */
+export const ETAPES_PAR_SIGNATAIRE: Omit<EtapeDoc, 'id'>[] = [
+  { label: 'Photo d\'identité 4×4', type: 'scan', icone: 'image-outline' },
+  { label: 'CNI — recto & verso', type: 'scan', icone: 'id-card-outline', rectoVerso: true },
+];
+
+/** Construit les étapes de collecte pour un nombre de signataires donné. */
+export function etapesSignataires(nombre: number): EtapeDoc[] {
+  const etapes: EtapeDoc[] = [];
+  for (let i = 1; i <= nombre; i++) {
+    for (const modele of ETAPES_PAR_SIGNATAIRE) {
+      etapes.push({
+        ...modele,
+        id: `signataire${i}_${modele.rectoVerso ? 'cni' : 'photo'}`,
+        label: `Signataire ${i} — ${modele.label}`,
+      });
+    }
+  }
+  return etapes;
+}
+
+export const SIGNATAIRES_MAX = 10;
 
 // Correspondance pour comptes.tsx
 export const TYPES_INFO = [

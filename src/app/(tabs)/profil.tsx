@@ -12,7 +12,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useTheme, PaletteTheme } from '../../contexts/ThemeContext';
 import { useLangue } from '../../contexts/LangueContext';
 import { obtenirComptes } from '../../services/serviceComptes';
-import { AGENCES_MOCK } from '../../services/mockData';
+import { AGENCES, AGENCES_OUVERTES, agenceParCode } from '../../constants/organisation';
 import SkeletonProfil from '../../components/skeletons/SkeletonProfil';
 import type { Compte } from '../../types';
 
@@ -71,6 +71,11 @@ export default function EcranProfil() {
 
   const initiales = utilisateur ? `${utilisateur.prenom[0]}${utilisateur.nom[0]}`.toUpperCase() : 'ML';
   const soldeTotal = comptes.reduce((sum, c) => sum + c.solde, 0);
+  // La qualité vient du serveur, qui seul connaît les parts sociales acquises.
+  const estMembre = utilisateur?.qualite === 'membre';
+  const agenceRattachement = utilisateur?.agenceCode
+    ? agenceParCode(utilisateur.agenceCode)
+    : undefined;
   const dateInscription = utilisateur
     ? new Date(parseInt(utilisateur.id.split('-')[1]) || Date.now())
       .toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' })
@@ -141,10 +146,38 @@ export default function EcranProfil() {
             <Text style={s.locTxt}>{localisation}</Text>
           </View>
 
-          <View style={s.pillVerifie}>
-            <Ionicons name="shield-checkmark" size={12} color={C.primaire} />
-            <Text style={s.pillVerifieTxt}>{t('profil.compte_verifie')}</Text>
+          {/* Agence de rattachement et qualité : les deux informations qu'un
+              sociétaire cherche en premier, et qu'il devait jusqu'ici aller
+              chercher dans un sous-écran. */}
+          <View style={s.pillRangee}>
+            <View style={s.pillVerifie}>
+              <Ionicons name="shield-checkmark" size={12} color={C.primaire} />
+              <Text style={s.pillVerifieTxt}>{t('profil.compte_verifie')}</Text>
+            </View>
+
+            <View style={[s.pillQualite, estMembre && s.pillMembre]}>
+              <Ionicons
+                name={estMembre ? 'ribbon' : 'person-outline'}
+                size={12}
+                color={estMembre ? '#a16207' : C.texteFaible}
+              />
+              <Text style={[s.pillQualiteTxt, estMembre && s.pillMembreTxt]}>
+                {estMembre ? 'Membre' : 'Usager'}
+              </Text>
+            </View>
           </View>
+
+          {!!agenceRattachement && (
+            <TouchableOpacity
+              style={s.agenceRattach}
+              onPress={() => setModalAgencesVisible(true)}
+              activeOpacity={0.85}
+            >
+              <Ionicons name="business-outline" size={13} color={C.primaire} />
+              <Text style={s.agenceRattachTxt}>{agenceRattachement.nom}</Text>
+              <Ionicons name="chevron-forward" size={13} color={C.texteFaible} />
+            </TouchableOpacity>
+          )}
 
           <TouchableOpacity style={s.btnModifier} onPress={() => router.push('/modifier-profil')} activeOpacity={0.85}>
             <Ionicons name="create-outline" size={17} color={C.primaire} />
@@ -229,7 +262,7 @@ export default function EcranProfil() {
           </View>
           <View style={{ flex: 1 }}>
             <Text style={s.agencesTitre}>{t('profil.nos_agences')}</Text>
-            <Text style={s.agencesSous}>{t('profil.agences_dispo', { n: AGENCES_MOCK.length })}</Text>
+            <Text style={s.agencesSous}>{t('profil.agences_dispo', { n: AGENCES_OUVERTES.length })}</Text>
           </View>
           <View style={s.agencesBadge}>
             <Ionicons name="chevron-forward" size={16} color={C.primaire} />
@@ -254,22 +287,63 @@ export default function EcranProfil() {
               </TouchableOpacity>
             </View>
             <ScrollView style={{ maxHeight: 380 }} showsVerticalScrollIndicator={false}>
-              {AGENCES_MOCK.map(agence => (
-                <TouchableOpacity
-                  key={agence.nom}
-                  style={s.mAgenceItem}
-                  onPress={() => Linking.openURL(`tel:${agence.telephone.replace(/\s/g, '')}`)}
-                >
-                  <View style={s.mAgenceIcone}>
-                    <Ionicons name="location-outline" size={19} color={C.primaire} />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={s.mAgenceNom}>{agence.nom}</Text>
-                    <Text style={s.mAgenceTel}>{agence.telephone}</Text>
-                  </View>
-                  <Ionicons name="call-outline" size={18} color={C.primaire} />
-                </TouchableOpacity>
-              ))}
+              {AGENCES.map(agence => {
+                const bientot = agence.statut === 'en_ouverture';
+                return (
+                  <TouchableOpacity
+                    key={agence.code}
+                    style={s.mAgenceItem}
+                    disabled={bientot}
+                    onPress={() => Linking.openURL(`tel:${agence.telephone.replace(/\s/g, '')}`)}
+                  >
+                    <View style={s.mAgenceIcone}>
+                      <Ionicons
+                        name={agence.type === 'siege' ? 'business-outline' : 'location-outline'}
+                        size={19}
+                        color={bientot ? C.texteFaible : C.primaire}
+                      />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <View style={s.mAgenceLigne}>
+                        <Text style={[s.mAgenceNom, bientot && { color: C.texteFaible }]}>{agence.nom}</Text>
+                        {agence.type === 'siege' && (
+                          <View style={s.mBadgeSiege}>
+                            <Text style={s.mBadgeSiegeTxt}>{t('profil.siege')}</Text>
+                          </View>
+                        )}
+                        {bientot && (
+                          <View style={s.mBadgeBientot}>
+                            <Text style={s.mBadgeBientotTxt}>{t('profil.bientot')}</Text>
+                          </View>
+                        )}
+                      </View>
+                      <Text style={s.mAgenceTel}>
+                        {agence.lieu ? `${agence.lieu}, ${agence.ville}` : agence.ville}
+                      </Text>
+                      {/* Douala et Penka-Michel ont deux lignes : n'en montrer
+                          qu'une laisserait un client devant un numéro occupé
+                          sans savoir qu'il en existe un second. */}
+                      <View style={s.mAgenceTels}>
+                        <Text style={s.mAgenceTel}>{agence.telephone}</Text>
+                        {!!agence.telephoneSecondaire && (
+                          <>
+                            <Text style={s.mAgenceTelSep}>·</Text>
+                            <Text
+                              style={s.mAgenceTelSecond}
+                              onPress={() => Linking.openURL(
+                                `tel:${agence.telephoneSecondaire!.replace(/\s/g, '')}`,
+                              )}
+                            >
+                              {agence.telephoneSecondaire}
+                            </Text>
+                          </>
+                        )}
+                      </View>
+                    </View>
+                    {!bientot && <Ionicons name="call-outline" size={18} color={C.primaire} />}
+                  </TouchableOpacity>
+                );
+              })}
             </ScrollView>
           </View>
         </View>
@@ -317,12 +391,30 @@ function creerStyles(C: PaletteTheme) {
     clientDepuis: { fontSize: 12, color: C.texteFaible, marginBottom: 8 },
     locRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 10 },
     locTxt: { fontSize: 12, color: C.texteFaible },
+    pillRangee: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 },
     pillVerifie: {
       flexDirection: 'row', alignItems: 'center', gap: 5,
       backgroundColor: C.primaire + '22', borderRadius: 20,
-      paddingHorizontal: 12, paddingVertical: 5, marginBottom: 14,
+      paddingHorizontal: 12, paddingVertical: 5,
     },
     pillVerifieTxt: { fontSize: 11, fontWeight: '700', color: C.primaire },
+    // Usager : neutre. Membre : l'or de la part sociale complétée.
+    pillQualite: {
+      flexDirection: 'row', alignItems: 'center', gap: 5,
+      backgroundColor: C.surface2, borderRadius: 20,
+      borderWidth: 1, borderColor: C.bordure,
+      paddingHorizontal: 12, paddingVertical: 5,
+    },
+    pillQualiteTxt: { fontSize: 11, fontWeight: '700', color: C.texteFaible },
+    pillMembre: { backgroundColor: '#fef9c3', borderColor: '#fde047' },
+    pillMembreTxt: { color: '#a16207' },
+    agenceRattach: {
+      flexDirection: 'row', alignItems: 'center', gap: 6,
+      backgroundColor: C.surface2, borderRadius: 20,
+      borderWidth: 1, borderColor: C.bordure,
+      paddingHorizontal: 12, paddingVertical: 6, marginBottom: 14,
+    },
+    agenceRattachTxt: { fontSize: 12, fontWeight: '700', color: C.texte },
     btnModifier: {
       flexDirection: 'row', alignItems: 'center', gap: 6,
       borderWidth: 1.5, borderColor: C.primaire,
@@ -417,5 +509,19 @@ function creerStyles(C: PaletteTheme) {
     },
     mAgenceNom: { fontSize: 14, fontWeight: '700', color: C.texte },
     mAgenceTel: { fontSize: 12, color: C.texteFaible, marginTop: 2 },
+    mAgenceTels: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
+    mAgenceTelSep: { fontSize: 12, color: C.texteFaible, marginTop: 2 },
+    mAgenceTelSecond: { fontSize: 12, color: C.primaire, fontWeight: '600', marginTop: 2 },
+    mAgenceLigne: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
+    mBadgeSiege: {
+      backgroundColor: C.primaire, borderRadius: 6,
+      paddingHorizontal: 6, paddingVertical: 2,
+    },
+    mBadgeSiegeTxt: { fontSize: 9, fontWeight: '800', color: '#FFFFFF', letterSpacing: 0.3 },
+    mBadgeBientot: {
+      backgroundColor: C.accent + '22', borderRadius: 6,
+      paddingHorizontal: 6, paddingVertical: 2,
+    },
+    mBadgeBientotTxt: { fontSize: 9, fontWeight: '800', color: C.accent, letterSpacing: 0.3 },
   });
 }

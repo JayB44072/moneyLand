@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Collecte, ObjectifCollecte, ParametresCollectes, MethodePaiement } from '../types';
+import { cotisationsApi } from './api/endpoints';
 import { enregistrerMouvementCompte } from './serviceComptes';
 
 const CLE_COLLECTES   = '@ml_collectes';
@@ -39,13 +40,22 @@ export async function enregistrerCollecte(
     throw new Error("Vous avez déjà enregistré une collecte aujourd'hui. Revenez demain.");
   }
 
-  // Crédite réellement le compte choisi (échoue si le compte est introuvable)
-  await enregistrerMouvementCompte({
-    compteId,
-    libelle: `Collecte journalière (${methode})`,
+  // Envoie au serveur, avec reprise hors-ligne (la file rejouera l'écriture).
+  const res = await cotisationsApi.enregistrerCollecte({
+    planId: compteId,
     montant,
-    sens: 'entrant',
+    dateCollecte: new Date().toISOString().split('T')[0],
   });
+  if (!res.succes) {
+    if (!res.horsLigne) throw new Error(res.erreur);
+    // Hors ligne : le compte local reflète la collecte en attendant la synchro.
+    await enregistrerMouvementCompte({
+      compteId,
+      libelle: `Collecte journalière (${methode})`,
+      montant,
+      sens: 'entrant',
+    });
+  }
 
   const ref = `CDL-${new Date().getFullYear()}${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(Math.floor(Math.random() * 90000) + 10000).padStart(5, '0')}`;
   const nouvelle: Collecte = {
@@ -59,7 +69,6 @@ export async function enregistrerCollecte(
   };
   await AsyncStorage.setItem(CLE_COLLECTES, JSON.stringify([nouvelle, ...collectes]));
 
-  // Alimente l'objectif en cours s'il existe
   const obj = await obtenirObjectifActif();
   if (obj) await alimenterObjectif(obj.id, montant);
 

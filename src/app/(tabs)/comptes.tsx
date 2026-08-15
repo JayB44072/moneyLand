@@ -12,8 +12,9 @@ import { useLangue } from '../../contexts/LangueContext';
 import BoutonPrincipal from '../../components/BoutonPrincipal';
 import { obtenirComptes } from '../../services/serviceComptes';
 import { TYPES_INFO } from '../../constants/typesComptes';
+import CarteDossier from '../../components/CarteDossier';
 import SkeletonComptes from '../../components/skeletons/SkeletonComptes';
-import type { Compte } from '../../types';
+import type { Compte, StatutCompte } from '../../types';
 
 function formaterSolde(n: number) {
   return n.toLocaleString('fr-FR');
@@ -25,6 +26,40 @@ function iconeCompte(type: string) {
   if (t.includes('devise') || t.includes('dollar')) return 'cash-outline';
   return 'card-outline';
 }
+
+
+/**
+ * État du compte, tel que le serveur l'a décidé.
+ *
+ * Les couleurs portent la gravité : orange pour ce qui est en cours et
+ * réversible, rouge pour un refus, vert pour un compte ouvert. Un dossier en
+ * attente affiché en rouge ferait croire à un rejet.
+ */
+const LIBELLE_STATUT: Record<string, { texte: string; fond: string; encre: string }> = {
+  en_attente: { texte: 'En attente au guichet', fond: '#FFF3E0', encre: '#E65100' },
+  transmis_chef: { texte: "Chez le chef d'agence", fond: '#FFF3E0', encre: '#E65100' },
+  actif: { texte: 'Actif', fond: '#E8F5E9', encre: '#2E7D32' },
+  refuse: { texte: 'Refusé', fond: '#FFEBEE', encre: '#C62828' },
+  suspendu: { texte: 'Suspendu', fond: '#FFF3E0', encre: '#E65100' },
+  ferme: { texte: 'Fermé', fond: '#EEEEEE', encre: '#616161' },
+};
+
+function BadgeStatut({ statut, styles }: { statut: string; styles: any }) {
+  const t = LIBELLE_STATUT[statut] ?? LIBELLE_STATUT.en_attente;
+  return (
+    <View style={[styles.badgeActif, { backgroundColor: t.fond }]}>
+      <Text style={[styles.badgeActifTxt, { color: t.encre }]}>{t.texte}</Text>
+    </View>
+  );
+}
+
+/**
+ * Statuts pour lesquels le compte n'existe pas encore : c'est un dossier en
+ * cours, sans solde ni carte, qui s'affiche différemment.
+ */
+const DOSSIERS: StatutCompte[] = [
+  'en_attente', 'transmis_chef', 'en_attente_paiement', 'refuse', 'expire',
+];
 
 export default function EcranComptes() {
   const router = useRouter();
@@ -99,8 +134,18 @@ export default function EcranComptes() {
 
       <ScrollView style={s.scroll} contentContainerStyle={s.scrollContenu} showsVerticalScrollIndicator={false}>
 
+        {/* Dossiers en cours d'ouverture : ils appellent une action du client,
+            ils passent donc avant les comptes qui, eux, fonctionnent. */}
+        {comptes.filter(c => DOSSIERS.includes(c.statut)).map(dossier => (
+          <CarteDossier
+            key={dossier.id}
+            compte={dossier}
+            onChangement={() => obtenirComptes().then(setComptes)}
+          />
+        ))}
+
         {/* Liste des comptes */}
-        {comptes.map(compte => (
+        {comptes.filter(c => !DOSSIERS.includes(c.statut)).map(compte => (
           <TouchableOpacity
             key={compte.id}
             style={s.compteCard}
@@ -120,14 +165,12 @@ export default function EcranComptes() {
             </View>
             <View style={s.compteDroit}>
               <Text style={s.compteSolde}>
-                {soldeVisible ? `${formaterSolde(compte.solde)} XAF` : '••• XAF'}
+                {compte.statut === 'en_attente' || compte.statut === 'transmis_chef'
+                  ? '— XAF'
+                  : soldeVisible ? `${formaterSolde(compte.solde)} XAF` : '••• XAF'}
               </Text>
               <View style={s.compteBasDroit}>
-                <View style={[s.badgeActif, !compte.actif && s.badgeInactif]}>
-                  <Text style={[s.badgeActifTxt, !compte.actif && { color: '#E65100' }]}>
-                    {compte.actif ? t('comptes.actif') : t('comptes.inactif')}
-                  </Text>
-                </View>
+                <BadgeStatut statut={compte.statut} styles={s} />
                 <Text style={s.detailsLien}>{t('comptes.details')} <Text style={s.fleche}>›</Text></Text>
               </View>
             </View>

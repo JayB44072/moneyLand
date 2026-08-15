@@ -80,6 +80,8 @@ export default function EcranParametres() {
           <Item C={C} icone="settings-outline" label={t('params.prefs')} onPress={() => router.push('/prefs-appli')} />
           <Sep />
           <Item C={C} icone="help-circle-outline" label={t('params.centre_aide')} onPress={() => router.push('/centre-aide')} />
+          <Sep />
+          <Item C={C} icone="call-outline" label="Nous joindre" onPress={() => router.push('/nous-joindre')} />
         </View>
 
         {/* Sécurité */}

@@ -1,4 +1,5 @@
 import type { Utilisateur, Compte, Transaction, Credit, Assurance, PlanEpargne, Agence } from '../types';
+import { AGENCES } from '../constants/organisation';
 
 export const UTILISATEUR_MOCK: Utilisateur = {
   id: 'usr-001',
@@ -6,7 +7,7 @@ export const UTILISATEUR_MOCK: Utilisateur = {
   nom: 'Kamga',
   telephone: '+237 677 71 69 18',
   email: 'jeanpierre.kamga@gmail.com',
-  numeroMembre: 'ML-2026-0042',
+  numeroSocietaire: 'ML-2026-0042',
   typeCompte: 'Membre',
   dateNaissance: '1985-03-15',
   soldeTotal: 1847500,
@@ -19,7 +20,7 @@ export const COMPTES_MOCK: Compte[] = [
     numero: 'EAV-2026-0042',
     solde: 1250000,
     devise: 'FCFA',
-    actif: true,
+    actif: true, statut: 'actif', montantAPayer: 0, paiementAvant: null, motifRefus: null,
   },
   {
     id: 'cpt-002',
@@ -27,7 +28,7 @@ export const COMPTES_MOCK: Compte[] = [
     numero: 'CC-2026-0015',
     solde: 597500,
     devise: 'FCFA',
-    actif: true,
+    actif: true, statut: 'actif', montantAPayer: 0, paiementAvant: null, motifRefus: null,
   },
 ];
 
@@ -180,10 +181,6 @@ export const EPARGNES_MOCK: PlanEpargne[] = [
   },
 ];
 
-export const AGENCES_MOCK: Agence[] = [
-  { nom: 'Siège Penka-Michel', telephone: '+237 677 71 69 18' },
-  { nom: 'Agence Loum', telephone: '881 13 30 24' },
-  { nom: 'Agence Douala', telephone: '672 71 69 18' },
-  { nom: 'Agence Kribi', telephone: '691 66 79 87' },
-  { nom: 'Agence Bansoa', telephone: '672 39 59 29' },
-];
+// Le réseau d'agences n'est pas une donnée de test : il vient de la source de
+// vérité de l'organisation, partagée avec l'application desktop.
+export const AGENCES_MOCK: Agence[] = AGENCES;

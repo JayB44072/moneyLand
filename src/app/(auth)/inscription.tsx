@@ -2,16 +2,20 @@ import React, { useState, useRef } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, KeyboardAvoidingView,
   TouchableOpacity, Animated, Platform, Alert, Dimensions,
+  StatusBar,
 } from 'react-native';
 import SelecteurDate from '../../components/SelecteurDate';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { DegradeVert } from '../../constants/couleurs';
+import { AGENCES_OUVERTES } from '../../constants/organisation';
+import SelecteurAgenceCarte from '../../components/SelecteurAgenceCarte';
 import { useTheme, PaletteTheme } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
 import ChampSaisie from '../../components/ChampSaisie';
 import BoutonPrincipal from '../../components/BoutonPrincipal';
+import FormesDecoratives from '../../components/FormesDecoratives';
 import type { DonneesInscription } from '../../types';
 
 const { width } = Dimensions.get('window');
@@ -141,12 +145,18 @@ export default function EcranInscription() {
       if (!donnees.prenom?.trim()) e.prenom = 'Le prénom est requis';
       if (!donnees.nom?.trim()) e.nom = 'Le nom est requis';
       if (!donnees.dateNaissance) e.dateNaissance = 'La date de naissance est requise';
-      const tel = donnees.telephone?.replace(/\D/g, '') || '';
-      if (tel.length !== 9 || !/^[6-9]/.test(tel)) e.telephone = 'Numéro invalide (ex: 6 77 71 69 18)';
     }
     if (etape === 2) {
-      if (!donnees.motDePasse || donnees.motDePasse.length < 6) e.motDePasse = 'Minimum 6 caractères';
-      if (donnees.motDePasse !== confirmation) e.confirmation = 'Les mots de passe ne correspondent pas';
+      const tel = donnees.telephone?.replace(/\D/g, '') || '';
+      if (tel.length !== 9 || !/^[6-9]/.test(tel)) e.telephone = 'Numéro invalide (ex: 6 77 71 69 18)';
+      const pin = donnees.motDePasse || '';
+      if (!/^\d{4}$/.test(pin)) e.motDePasse = 'Le code PIN doit contenir exactement 4 chiffres';
+      if (pin !== confirmation) e.confirmation = 'Les codes PIN ne correspondent pas';
+      const email = donnees.email?.trim();
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) e.email = 'Adresse email invalide';
+    }
+    if (etape === 3) {
+      if (!donnees.agenceCode) e.agenceCode = 'Choisissez votre agence MoneyLand';
     }
     setErreurs(e);
     return Object.keys(e).length === 0;
@@ -154,10 +164,10 @@ export default function EcranInscription() {
 
   function allerSuivant() {
     if (!validerEtape()) return;
-    if (etape === 3) { gererInscription(); return; }
+    if (etape === 4) { gererInscription(); return; }
     const n = etape + 1;
     setEtape(n);
-    Animated.timing(progressAnim, { toValue: n / 3, duration: 350, useNativeDriver: false }).start();
+    Animated.timing(progressAnim, { toValue: n / 4, duration: 350, useNativeDriver: false }).start();
   }
 
   function allerPrecedent() {
@@ -166,7 +176,7 @@ export default function EcranInscription() {
     if (etape === 1) { router.back(); return; }
     const n = etape - 1;
     setEtape(n);
-    Animated.timing(progressAnim, { toValue: n / 3, duration: 350, useNativeDriver: false }).start();
+    Animated.timing(progressAnim, { toValue: n / 4, duration: 350, useNativeDriver: false }).start();
   }
 
   async function gererInscription() {
@@ -182,13 +192,15 @@ export default function EcranInscription() {
   if (mode === null) {
     return (
       <View style={s.conteneur}>
-        <LinearGradient colors={DegradeVert} style={s.entete}>
-          <TouchableOpacity style={s.retour} onPress={() => router.back()}>
+        <FormesDecoratives couleur={C.primaire} />
+        <StatusBar barStyle="light-content" backgroundColor={C.primaire} />
+        <LinearGradient colors={DegradeVert} style={s.enteteGradient}>
+          <TouchableOpacity style={s.retourGradient} onPress={() => router.back()}>
             <Ionicons name="arrow-back" size={24} color="#fff" />
           </TouchableOpacity>
           <View style={s.enteteTextes}>
-            <Text style={s.enteteTitre}>Créer un compte</Text>
-            <Text style={s.enteteEtape}>Bienvenue sur Moneyland</Text>
+            <Text style={s.enteteTitreGradient}>Créer un compte</Text>
+            <Text style={s.enteteEtapeGradient}>Bienvenue sur Moneyland</Text>
           </View>
           <View style={{ width: 40 }} />
         </LinearGradient>
@@ -196,29 +208,29 @@ export default function EcranInscription() {
         <ScrollView contentContainerStyle={s.scrollContenu} showsVerticalScrollIndicator={false}>
           <Text style={s.titreSection}>Avez-vous déjà un compte bancaire Moneyland ?</Text>
           <Text style={s.sousTitreSection}>
-            Si vous êtes déjà client de la banque Moneyland (compte physique), vous pouvez relier votre compte existant à l'application.
+            Si vous êtes déjà client, vous pouvez relier votre compte existant.
           </Text>
 
           <TouchableOpacity style={s.choixCard} onPress={() => setMode('existant')} activeOpacity={0.85}>
-            <View style={[s.choixIconeBox, { backgroundColor: C.primaire + '18' }]}>
-              <Ionicons name="business-outline" size={30} color={C.primaire} />
+            <View style={[s.choixIconeBox, { backgroundColor: C.primaire + '12' }]}>
+              <Ionicons name="business-outline" size={26} color={C.primaire} />
             </View>
             <View style={s.choixTextes}>
               <Text style={s.choixTitre}>Oui, j'ai déjà un compte</Text>
-              <Text style={s.choixDesc}>Relier mon compte bancaire Moneyland existant à l'application</Text>
+              <Text style={s.choixDesc}>Relier mon compte bancaire existant</Text>
             </View>
-            <Ionicons name="chevron-forward" size={20} color={C.bordure} />
+            <Ionicons name="chevron-forward" size={18} color="#ccc" />
           </TouchableOpacity>
 
           <TouchableOpacity style={s.choixCard} onPress={() => setMode('nouveau')} activeOpacity={0.85}>
-            <View style={[s.choixIconeBox, { backgroundColor: C.accent + '18' }]}>
-              <Ionicons name="person-add-outline" size={30} color={C.accent} />
+            <View style={[s.choixIconeBox, { backgroundColor: C.primaire + '12' }]}>
+              <Ionicons name="person-add-outline" size={26} color={C.primaire} />
             </View>
             <View style={s.choixTextes}>
               <Text style={s.choixTitre}>Non, je suis nouveau</Text>
-              <Text style={s.choixDesc}>Créer un nouveau compte membre Moneyland</Text>
+              <Text style={s.choixDesc}>Créer un nouveau compte membre</Text>
             </View>
-            <Ionicons name="chevron-forward" size={20} color={C.bordure} />
+            <Ionicons name="chevron-forward" size={18} color="#ccc" />
           </TouchableOpacity>
 
           <TouchableOpacity onPress={() => router.replace('/(auth)/connexion')} style={s.lienConnexion}>
@@ -252,13 +264,15 @@ export default function EcranInscription() {
 
     return (
       <View style={s.conteneur}>
-        <LinearGradient colors={DegradeVert} style={s.entete}>
-          <TouchableOpacity style={s.retour} onPress={allerPrecedentExistant}>
+        <FormesDecoratives couleur={C.primaire} />
+        <StatusBar barStyle="light-content" backgroundColor={C.primaire} />
+        <LinearGradient colors={DegradeVert} style={s.enteteGradient}>
+          <TouchableOpacity style={s.retourGradient} onPress={allerPrecedentExistant}>
             <Ionicons name="arrow-back" size={24} color="#fff" />
           </TouchableOpacity>
           <View style={s.enteteTextes}>
-            <Text style={s.enteteTitre}>Compte existant</Text>
-            <Text style={s.enteteEtape}>Étape {etapeExistant} sur 4</Text>
+            <Text style={s.enteteTitreGradient}>Compte existant</Text>
+            <Text style={s.enteteEtapeGradient}>Étape {etapeExistant} sur 4</Text>
           </View>
           <View style={{ width: 40 }} />
         </LinearGradient>
@@ -476,19 +490,21 @@ export default function EcranInscription() {
 
   return (
     <View style={s.conteneur}>
-      <LinearGradient colors={DegradeVert} style={s.entete}>
-        <TouchableOpacity style={s.retour} onPress={allerPrecedent}>
+      <FormesDecoratives couleur={C.primaire} />
+      <StatusBar barStyle="light-content" backgroundColor={C.primaire} />
+      <LinearGradient colors={DegradeVert} style={s.enteteGradient}>
+        <TouchableOpacity style={s.retourGradient} onPress={allerPrecedent}>
           <Ionicons name="arrow-back" size={24} color="#fff" />
         </TouchableOpacity>
         <View style={s.enteteTextes}>
-          <Text style={s.enteteTitre}>Créer un compte</Text>
-          <Text style={s.enteteEtape}>Étape {etape} sur 3</Text>
+          <Text style={s.enteteTitreGradient}>Nouveau compte</Text>
+          <Text style={s.enteteEtapeGradient}>Étape {etape} sur 4</Text>
         </View>
         <View style={{ width: 40 }} />
       </LinearGradient>
 
       <View style={s.indicateurConteneur}>
-        {[1, 2, 3].map((n, i) => (
+        {[1, 2, 3, 4].map((n, i) => (
           <React.Fragment key={n}>
             <View style={[s.etapeCercle, etape >= n && s.etapeCercleActif]}>
               {etape > n
@@ -496,7 +512,7 @@ export default function EcranInscription() {
                 : <Text style={[s.etapeNum, etape >= n && { color: '#fff' }]}>{n}</Text>
               }
             </View>
-            {i < 2 && (
+            {i < 3 && (
               <View style={s.etapeLigne}>
                 <Animated.View style={[s.etapeLigneProgres, { width: etape > n ? '100%' : '0%' }]} />
               </View>
@@ -507,6 +523,7 @@ export default function EcranInscription() {
       <View style={s.etapeLabels}>
         <Text style={s.etapeLabel}>Identité</Text>
         <Text style={s.etapeLabel}>Sécurité</Text>
+        <Text style={s.etapeLabel}>Agence</Text>
         <Text style={s.etapeLabel}>Compte</Text>
       </View>
 
@@ -527,58 +544,78 @@ export default function EcranInscription() {
                 onChangeText={v => setChamp('nom', v)} erreur={erreurs.nom}
                 placeholder="Ex : Kamga" autoCapitalize="words" />
 
-              <Text style={s.labelDate}>Date de naissance</Text>
-              <TouchableOpacity style={[s.champDate, erreurs.dateNaissance && { borderColor: C.erreur }]}
-                onPress={() => setAfficherCalendrier(true)} activeOpacity={0.7}>
-                <Ionicons name="calendar-outline" size={20} color={C.texteFaible} style={{ marginRight: 10 }} />
-                <Text style={[s.texteDate, !donnees.dateNaissance && { color: C.texteFaible }]}>
-                  {donnees.dateNaissance || 'JJ / MM / AAAA'}
-                </Text>
-                <Ionicons name="chevron-down" size={18} color={C.texteFaible} />
+              <TouchableOpacity
+                style={[s.champDate, erreurs.dateNaissance && { borderColor: C.erreur }]}
+                onPress={() => setAfficherCalendrier(true)} activeOpacity={0.8}>
+                <View style={[s.champDateIcone, donnees.dateNaissance ? { backgroundColor: C.primaire + '12' } : {}]}>
+                  <Ionicons name="calendar-outline" size={18} color={donnees.dateNaissance ? C.primaire : '#BDBDBD'} />
+                </View>
+                <View style={s.champDateTextes}>
+                  <Text style={s.champDateLabel}>Date de naissance</Text>
+                  {donnees.dateNaissance ? (
+                    <Text style={s.champDateValeur}>{donnees.dateNaissance}</Text>
+                  ) : (
+                    <Text style={s.champDatePlaceholder}>JJ / MM / AAAA</Text>
+                  )}
+                </View>
+                <Ionicons name="chevron-down" size={16} color="#BDBDBD" />
               </TouchableOpacity>
-              {erreurs.dateNaissance && <Text style={s.texteErreur}>{erreurs.dateNaissance}</Text>}
+              {erreurs.dateNaissance && (
+                <View style={s.erreurDateLigne}>
+                  <Ionicons name="alert-circle" size={13} color={C.erreur} />
+                  <Text style={[s.texteErreur, { marginBottom: 0, marginLeft: 0 }]}>{erreurs.dateNaissance}</Text>
+                </View>
+              )}
 
               <SelecteurDate visible={afficherCalendrier} onFermer={() => setAfficherCalendrier(false)}
                 onValider={date => setChamp('dateNaissance', date)} />
 
-              <ChampSaisie label="Numéro de téléphone" icone="call-outline" value={donnees.telephone || ''}
-                onChangeText={v => setChamp('telephone', formaterTelephone(v))}
-                keyboardType="phone-pad" erreur={erreurs.telephone} placeholder="6 XX XX XX XX" />
             </View>
           )}
 
           {etape === 2 && (
             <View>
               <Text style={s.titreSection}>Sécurité du compte</Text>
-              <Text style={s.sousTitreSection}>Choisissez un mot de passe sécurisé</Text>
+              <Text style={s.sousTitreSection}>Protégez votre compte et ajoutez vos coordonnées</Text>
 
-              <ChampSaisie label="Mot de passe" icone="lock-closed-outline" value={donnees.motDePasse || ''}
-                onChangeText={v => setChamp('motDePasse', v)} estMotDePasse
-                erreur={erreurs.motDePasse} placeholder="Minimum 6 caractères" />
-              <ChampSaisie label="Confirmer le mot de passe" icone="lock-closed-outline" value={confirmation}
-                onChangeText={setConfirmation} estMotDePasse
-                erreur={erreurs.confirmation} placeholder="Répétez votre mot de passe" />
+              <ChampSaisie label="Numéro de téléphone" icone="call-outline" value={donnees.telephone || ''}
+                onChangeText={v => setChamp('telephone', formaterTelephone(v))}
+                keyboardType="phone-pad" erreur={erreurs.telephone} placeholder="6 XX XX XX XX" />
 
-              {!!donnees.motDePasse && (
-                <View style={s.forceConteneur}>
-                  <Text style={s.forceLabel}>Force :</Text>
-                  {(['Faible', 'Moyen', 'Fort'] as const).map((niveau, i) => {
-                    const force = (donnees.motDePasse?.length || 0) >= 6
-                      ? (donnees.motDePasse?.length || 0) >= 10 ? 3 : 2 : 1;
-                    return (
-                      <View key={niveau} style={[s.forceBarre,
-                        i < force && { backgroundColor: force === 1 ? C.erreur : force === 2 ? '#FF6F00' : C.succes }]} />
-                    );
-                  })}
-                  <Text style={s.forceTexte}>
-                    {(donnees.motDePasse?.length || 0) >= 10 ? 'Fort' : (donnees.motDePasse?.length || 0) >= 6 ? 'Moyen' : 'Faible'}
-                  </Text>
-                </View>
-              )}
+              <ChampSaisie label="Code PIN (4 chiffres)" icone="lock-closed-outline" value={donnees.motDePasse || ''}
+                onChangeText={v => setChamp('motDePasse', v.replace(/\D/g, '').slice(0, 4))} estMotDePasse
+                keyboardType="number-pad"
+                erreur={erreurs.motDePasse} placeholder="• • • •" />
+              <ChampSaisie label="Confirmer le code PIN" icone="lock-closed-outline" value={confirmation}
+                onChangeText={v => setConfirmation(v.replace(/\D/g, '').slice(0, 4))} estMotDePasse
+                keyboardType="number-pad"
+                erreur={erreurs.confirmation} placeholder="• • • •" />
+
+              <ChampSaisie label="Adresse email (facultatif)" icone="mail-outline" value={donnees.email || ''}
+                onChangeText={v => setChamp('email', v)} erreur={erreurs.email}
+                keyboardType="email-address" autoCapitalize="none"
+                placeholder="exemple@email.com" />
+              <Text style={s.aideEmail}>
+                L'email sert à recevoir vos relevés. Vous pourrez l'ajouter plus tard.
+              </Text>
             </View>
           )}
 
           {etape === 3 && (
+            <View>
+              <Text style={s.titreSection}>Votre agence</Text>
+              <Text style={s.sousTitreSection}>
+                Nous calculons l'agence la plus proche de vous. Vous pouvez la modifier.
+              </Text>
+              <SelecteurAgenceCarte
+                valeur={donnees.agenceCode}
+                onChange={code => setChamp('agenceCode', code)}
+                erreur={erreurs.agenceCode}
+              />
+            </View>
+          )}
+
+          {etape === 4 && (
             <View>
               <Text style={s.titreSection}>Type de compte</Text>
               <Text style={s.sousTitreSection}>Sélectionnez votre profil d'adhésion à Moneyland</Text>
@@ -620,6 +657,12 @@ export default function EcranInscription() {
                   <Text style={s.resumeValeur}>{donnees.dateNaissance}</Text>
                 </View>
                 <View style={s.resumeLigne}>
+                  <Text style={s.resumeLabel}>Agence</Text>
+                  <Text style={s.resumeValeur}>
+                    {AGENCES_OUVERTES.find(a => a.code === donnees.agenceCode)?.nom ?? '—'}
+                  </Text>
+                </View>
+                <View style={s.resumeLigne}>
                   <Text style={s.resumeLabel}>Type</Text>
                   <Text style={[s.resumeValeur, { color: C.primaire, fontWeight: '700' }]}>{donnees.typeCompte}</Text>
                 </View>
@@ -627,7 +670,7 @@ export default function EcranInscription() {
             </View>
           )}
 
-          <BoutonPrincipal titre={etape === 3 ? 'Créer mon compte' : 'Continuer'}
+          <BoutonPrincipal titre={etape === 4 ? 'Créer mon compte' : 'Continuer'}
             onPress={allerSuivant} chargement={chargement} style={s.boutonSuivant} />
 
           {etape > 1 && (
@@ -647,126 +690,145 @@ export default function EcranInscription() {
 }
 
 function creerStyles(C: PaletteTheme) {
-  return StyleSheet.create({
-    conteneur: { flex: 1, backgroundColor: C.fond },
+  const blanc = '#FFFFFF';
+  const gris50 = '#FAFAFA';
+  const gris100 = '#F5F5F5';
+  const gris200 = '#EEEEEE';
+  const gris400 = '#BDBDBD';
+  const gris600 = '#757575';
+  const noir = '#1A1A1A';
+  const vert = C.primaire;
 
-    entete: {
+  return StyleSheet.create({
+    conteneur: { flex: 1, backgroundColor: blanc },
+
+    enteteGradient: {
       flexDirection: 'row', alignItems: 'center',
       paddingTop: Platform.OS === 'ios' ? 56 : 44,
       paddingBottom: 20, paddingHorizontal: 16,
     },
-    retour: {
+    retourGradient: {
       width: 40, height: 40, justifyContent: 'center', alignItems: 'center',
       borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.15)',
     },
     enteteTextes: { flex: 1, alignItems: 'center' },
-    enteteTitre: { color: '#fff', fontSize: 18, fontWeight: '700' },
-    enteteEtape: { color: 'rgba(255,255,255,0.75)', fontSize: 13, marginTop: 2 },
+    enteteTitreGradient: { color: '#fff', fontSize: 18, fontWeight: '700' },
+    enteteEtapeGradient: { color: 'rgba(255,255,255,0.75)', fontSize: 13, marginTop: 2 },
 
     indicateurConteneur: {
       flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-      paddingHorizontal: 40, paddingTop: 20, paddingBottom: 4, backgroundColor: C.fond,
+      paddingHorizontal: 40, paddingTop: 18, paddingBottom: 4, backgroundColor: blanc,
     },
     etapeCercle: {
-      width: 36, height: 36, borderRadius: 18,
-      borderWidth: 2, borderColor: C.bordure, backgroundColor: C.surface,
+      width: 32, height: 32, borderRadius: 16,
+      borderWidth: 1.5, borderColor: gris200, backgroundColor: blanc,
       justifyContent: 'center', alignItems: 'center',
     },
-    etapeCercleActif: { backgroundColor: C.primaire, borderColor: C.primaire },
-    etapeNum: { fontSize: 14, fontWeight: '700', color: C.texteFaible },
-    etapeLigne: { flex: 1, height: 2, backgroundColor: C.bordure, marginHorizontal: 4, overflow: 'hidden' },
-    etapeLigneProgres: { height: '100%', backgroundColor: C.primaire },
+    etapeCercleActif: { backgroundColor: vert, borderColor: vert },
+    etapeNum: { fontSize: 13, fontWeight: '700', color: gris400 },
+    etapeLigne: { flex: 1, height: 1.5, backgroundColor: gris200, marginHorizontal: 6, overflow: 'hidden' },
+    etapeLigneProgres: { height: '100%', backgroundColor: vert },
     etapeLabels: {
       flexDirection: 'row', justifyContent: 'space-between',
-      paddingHorizontal: 22, marginBottom: 8, backgroundColor: C.fond,
+      paddingHorizontal: 22, marginBottom: 6, backgroundColor: blanc,
     },
-    etapeLabel: { fontSize: 11, color: C.texteSecondaire, fontWeight: '500', width: 60, textAlign: 'center' },
+    etapeLabel: { fontSize: 10, color: gris600, fontWeight: '500', width: 60, textAlign: 'center' },
 
-    scroll: { flex: 1 },
-    scrollContenu: { paddingHorizontal: 24, paddingTop: 16, paddingBottom: 40 },
+    scroll: { flex: 1, backgroundColor: blanc },
+    scrollContenu: { paddingHorizontal: 24, paddingTop: 20, paddingBottom: 40 },
 
-    titreSection: { fontSize: 22, fontWeight: '800', color: C.texte, marginBottom: 6 },
-    sousTitreSection: { fontSize: 14, color: C.texteSecondaire, marginBottom: 28, lineHeight: 20 },
+    titreSection: { fontSize: 22, fontWeight: '800', color: noir, marginBottom: 6 },
+    sousTitreSection: { fontSize: 14, color: gris600, marginBottom: 28, lineHeight: 21 },
 
-    labelDate: { fontSize: 13, fontWeight: '600', color: C.texteSecondaire, marginBottom: 8 },
+    labelDate: { fontSize: 13, fontWeight: '600', color: gris600, marginBottom: 8 },
     champDate: {
       flexDirection: 'row', alignItems: 'center',
-      borderWidth: 1.5, borderColor: C.bordure, borderRadius: 12,
-      paddingHorizontal: 14, paddingVertical: 14, backgroundColor: C.surface2, marginBottom: 6,
+      borderWidth: 1, borderColor: gris200, borderRadius: 16,
+      paddingHorizontal: 14, minHeight: 56, backgroundColor: blanc, marginBottom: 6,
     },
-    texteDate: { flex: 1, fontSize: 15, color: C.texte },
+    champDateIcone: {
+      width: 34, height: 34, borderRadius: 10,
+      backgroundColor: gris100, justifyContent: 'center', alignItems: 'center',
+      marginRight: 12,
+    },
+    champDateTextes: { flex: 1, justifyContent: 'center' },
+    champDateLabel: { fontSize: 11, fontWeight: '600', color: gris600, letterSpacing: 0.2 },
+    champDateValeur: { fontSize: 15, fontWeight: '500', color: noir, marginTop: 1 },
+    champDatePlaceholder: { fontSize: 15, color: '#BDBDBD', marginTop: 1 },
+    erreurDateLigne: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4, marginLeft: 6, marginBottom: 14 },
+    texteDate: { flex: 1, fontSize: 15, color: noir },
     texteErreur: { color: C.erreur, fontSize: 12, marginBottom: 14, marginLeft: 4 },
+    aideEmail: { fontSize: 12, color: gris600, marginTop: -6, marginBottom: 12, marginLeft: 4, lineHeight: 17 },
 
     forceConteneur: { flexDirection: 'row', alignItems: 'center', marginTop: -8, marginBottom: 18, gap: 6 },
-    forceLabel: { fontSize: 12, color: C.texteSecondaire, marginRight: 4 },
-    forceBarre: { flex: 1, height: 4, borderRadius: 2, backgroundColor: C.bordure },
-    forceTexte: { fontSize: 12, color: C.texteSecondaire, marginLeft: 4, width: 40 },
+    forceLabel: { fontSize: 12, color: gris600, marginRight: 4 },
+    forceBarre: { flex: 1, height: 4, borderRadius: 2, backgroundColor: gris200 },
+    forceTexte: { fontSize: 12, color: gris600, marginLeft: 4, width: 40 },
 
     typesGrille: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 24 },
     typeCard: {
-      width: (width - 60) / 2, borderRadius: 16, padding: 16,
-      borderWidth: 1.5, borderColor: C.bordure, backgroundColor: C.surface,
+      width: (width - 60) / 2, borderRadius: 18, padding: 16,
+      borderWidth: 1, borderColor: gris200, backgroundColor: blanc,
       alignItems: 'center', position: 'relative',
     },
-    typeCardSelectionne: { borderColor: C.primaire, backgroundColor: C.primaire + '10' },
+    typeCardSelectionne: { borderColor: vert, backgroundColor: vert + '08' },
     typeIconeConteneur: {
-      width: 56, height: 56, borderRadius: 28,
-      backgroundColor: C.primaire + '18', justifyContent: 'center', alignItems: 'center', marginBottom: 10,
+      width: 52, height: 52, borderRadius: 26,
+      backgroundColor: vert + '10', justifyContent: 'center', alignItems: 'center', marginBottom: 10,
     },
-    typeIconeContSelectionne: { backgroundColor: C.primaire },
-    typeNom: { fontSize: 15, fontWeight: '700', color: C.texte, marginBottom: 4, textAlign: 'center' },
-    typeDesc: { fontSize: 11, color: C.texteSecondaire, textAlign: 'center', lineHeight: 16 },
+    typeIconeContSelectionne: { backgroundColor: vert },
+    typeNom: { fontSize: 14, fontWeight: '700', color: noir, marginBottom: 4, textAlign: 'center' },
+    typeDesc: { fontSize: 11, color: gris600, textAlign: 'center', lineHeight: 16 },
     typeCoche: { position: 'absolute', top: 10, right: 10 },
 
     resumeConteneur: {
-      borderRadius: 16, backgroundColor: C.surface,
-      borderWidth: 1, borderColor: C.bordure, padding: 16, marginBottom: 24,
+      borderRadius: 18, backgroundColor: gris50,
+      borderWidth: 1, borderColor: gris200, padding: 16, marginBottom: 24,
     },
-    resumeTitre: { fontSize: 14, fontWeight: '700', color: C.texte, marginBottom: 12 },
+    resumeTitre: { fontSize: 14, fontWeight: '700', color: noir, marginBottom: 12 },
     resumeLigne: {
       flexDirection: 'row', justifyContent: 'space-between',
-      paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: C.bordure,
+      paddingVertical: 8, borderBottomWidth: 0.5, borderBottomColor: gris200,
     },
-    resumeLabel: { fontSize: 13, color: C.texteSecondaire },
-    resumeValeur: { fontSize: 13, color: C.texte, fontWeight: '600' },
+    resumeLabel: { fontSize: 13, color: gris600 },
+    resumeValeur: { fontSize: 13, color: noir, fontWeight: '600' },
 
     choixCard: {
-      flexDirection: 'row', alignItems: 'center', backgroundColor: C.surface,
-      borderRadius: 16, padding: 16, marginBottom: 14,
-      borderWidth: 1.5, borderColor: C.bordure, gap: 14,
-      shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 6, elevation: 2,
+      flexDirection: 'row', alignItems: 'center', backgroundColor: blanc,
+      borderRadius: 18, padding: 16, marginBottom: 12,
+      borderWidth: 1, borderColor: gris200, gap: 14,
+      shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.04, shadowRadius: 8, elevation: 1,
     },
-    choixIconeBox: { width: 56, height: 56, borderRadius: 28, justifyContent: 'center', alignItems: 'center' },
+    choixIconeBox: { width: 50, height: 50, borderRadius: 25, justifyContent: 'center', alignItems: 'center' },
     choixTextes: { flex: 1 },
-    choixTitre: { fontSize: 15, fontWeight: '700', color: C.texte, marginBottom: 4 },
-    choixDesc: { fontSize: 12, color: C.texteSecondaire, lineHeight: 17 },
+    choixTitre: { fontSize: 15, fontWeight: '700', color: noir, marginBottom: 3 },
+    choixDesc: { fontSize: 12, color: gris600, lineHeight: 17 },
 
     rangeeChamps: { flexDirection: 'row' },
-    boutonSuivant: { marginBottom: 12 },
+    boutonSuivant: { marginTop: 12, marginBottom: 12 },
     boutonRetour: { marginBottom: 8 },
     lienConnexion: { alignItems: 'center', paddingVertical: 16 },
-    texteConnexion: { fontSize: 14, color: C.texteSecondaire },
-    accentConnexion: { color: C.primaire, fontWeight: '700' },
+    texteConnexion: { fontSize: 14, color: gris600 },
+    accentConnexion: { color: vert, fontWeight: '700' },
 
-    // exS merged
-    exBarreTrack: { height: 3, backgroundColor: C.bordure },
-    exBarreFill: { height: 3, backgroundColor: C.primaire },
+    exBarreTrack: { height: 2, backgroundColor: gris200 },
+    exBarreFill: { height: 2, backgroundColor: vert },
     exPillsGrille: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 6 },
     exPill: {
       paddingHorizontal: 16, paddingVertical: 10,
-      borderRadius: 22, borderWidth: 1.5, borderColor: C.bordure, backgroundColor: C.surface2,
+      borderRadius: 24, borderWidth: 1, borderColor: gris200, backgroundColor: gris50,
     },
-    exPillActif: { backgroundColor: C.primaire, borderColor: C.primaire },
-    exPillTxt: { fontSize: 13, fontWeight: '600', color: C.texteSecondaire },
+    exPillActif: { backgroundColor: vert, borderColor: vert },
+    exPillTxt: { fontSize: 13, fontWeight: '600', color: gris600 },
     exRibTitre: {
       flexDirection: 'row', alignItems: 'center', gap: 8,
-      marginTop: 16, marginBottom: 10, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: C.bordure,
+      marginTop: 16, marginBottom: 10, paddingBottom: 10, borderBottomWidth: 0.5, borderBottomColor: gris200,
     },
-    exRibTitreTxt: { fontSize: 14, fontWeight: '700', color: C.texte },
+    exRibTitreTxt: { fontSize: 14, fontWeight: '700', color: noir },
     exInfoRib: {
       flexDirection: 'row', alignItems: 'flex-start', gap: 8,
-      backgroundColor: C.primaire + '10', borderRadius: 10, padding: 12, marginBottom: 16,
+      backgroundColor: vert + '08', borderRadius: 12, padding: 12, marginBottom: 16,
     },
-    exInfoRibTxt: { flex: 1, fontSize: 12, color: C.primaire, lineHeight: 17 },
+    exInfoRibTxt: { flex: 1, fontSize: 12, color: vert, lineHeight: 17 },
   });
 }

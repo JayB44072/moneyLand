@@ -43,7 +43,7 @@ export default function EcranAssurances() {
     obtenirAssurances().then(setAssurances);
   }, []);
 
-  const typesSouscrits = new Set(
+  const typesSouscrits = new Set<string>(
     assurances.filter(a => a.statut === 'active').map(a => a.type)
   );
 

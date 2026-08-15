@@ -10,7 +10,7 @@ import { useTheme, PaletteTheme } from '../contexts/ThemeContext';
 type Phase = 'camera' | 'apercu' | 'analyse' | 'succes';
 
 interface Props {
-  onValidate: () => void;
+  onValidate: (uri: string) => void;
 }
 
 export default function ScannerSelfie({ onValidate }: Props) {
@@ -132,7 +132,7 @@ export default function ScannerSelfie({ onValidate }: Props) {
       </View>
       <Text style={s.succesTitre}>Identité vérifiée ✓</Text>
       <Text style={s.successSous}>Votre selfie correspond à votre CNI. Vous pouvez continuer.</Text>
-      <TouchableOpacity style={s.btnContinuer} onPress={onValidate}>
+      <TouchableOpacity style={s.btnContinuer} onPress={() => uri && onValidate(uri)}>
         <Text style={s.btnContinuerTxt}>Continuer</Text>
         <Ionicons name="arrow-forward" size={18} color="#fff" />
       </TouchableOpacity>

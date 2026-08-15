@@ -1,2 +1,1 @@
-declare module 'react-native-call-detection';
-declare module 'react-native-phone-call';
+// Aucun module tiers à déclarer pour l'instant.
