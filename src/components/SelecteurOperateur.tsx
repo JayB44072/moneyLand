@@ -53,8 +53,8 @@ export function ussdOperateur(op: Operateur) {
 
 export function instructionsOperateur(op: Operateur) {
   return op === 'MTN'
-    ? 'Sélectionnez "Payer" → "Marchand" → entrez le code Moneyland et le montant'
-    : 'Sélectionnez "Paiement marchand" → entrez le code Moneyland et le montant';
+    ? 'Sélectionnez "Payer" → "Marchand" → entrez le code MyMOFI et le montant'
+    : 'Sélectionnez "Paiement marchand" → entrez le code MyMOFI et le montant';
 }
 
 function creerStyles(C: PaletteTheme) {

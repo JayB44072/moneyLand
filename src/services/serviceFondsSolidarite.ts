@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { ContributionFonds, DemandeAide, MethodePaiement, MotifDemande } from '../types';
-import { cotisationsApi } from './api/endpoints';
+import { cotisationsApi, transactionsApi } from './api/endpoints';
 import { clientIdCourant } from './api/session';
 
 // Caches locaux : servis uniquement quand le réseau est absent.
@@ -74,13 +74,29 @@ export async function contribuerAuFonds(
   const clientId = await clientIdCourant();
   if (!clientId) throw new Error('Session expirée, reconnectez-vous');
 
-  const res = await cotisationsApi.contribuerFonds({ clientId, montant });
+  // Le compte est débité avant la contribution : une mise en file (horsLigne)
+  // n'est pas un échec confirmé, donc on refuse l'enchaînement plutôt que de
+  // créditer le fonds avant que l'argent ait réellement quitté le compte.
+  const debit = await transactionsApi.retrait({
+    compteId, montant, description: 'Contribution au fonds de solidarité',
+  });
+  if (!debit.succes) {
+    throw new Error(debit.horsLigne
+      ? 'Pas de connexion : réessayez la contribution quand le réseau sera revenu.'
+      : debit.erreur);
+  }
+
+  const res = await cotisationsApi.contribuerFonds({ clientId, compteId, montant });
   if (!res.succes) {
     if (res.horsLigne) {
       throw new Error(
         'Pas de connexion : votre contribution est en file d\'attente et partira au retour du réseau.',
       );
     }
+    // Échec confirmé après un débit confirmé : restituer le compte.
+    await transactionsApi.depot({
+      compteId, montant, description: 'Annulation — contribution fonds échouée',
+    });
     throw new Error(res.erreur);
   }
 

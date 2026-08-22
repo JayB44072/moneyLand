@@ -120,7 +120,10 @@ export default function EcranDepotMobileMoney() {
   const s = React.useMemo(() => creerStyles(C), [C]);
 
   useEffect(() => {
-    obtenirComptes().then(c => {
+    // Seuls les comptes actifs peuvent recevoir un dépôt : un dossier encore
+    // en attente de vérification ou de paiement n'a pas de solde à créditer.
+    obtenirComptes().then(tous => {
+      const c = tous.filter(x => x.statut === 'actif');
       setComptes(c);
       if (c.length > 0) setCompteId(paramCompteId && c.some(x => x.id === paramCompteId) ? paramCompteId : c[0].id);
     });

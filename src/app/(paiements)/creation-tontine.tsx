@@ -11,12 +11,13 @@ import { DegradeVert } from '../../constants/couleurs';
 import { useTheme, PaletteTheme } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { obtenirComptes } from '../../services/serviceComptes';
-import { creerGroupe } from '../../services/serviceTontine';
+import { creerTontine } from '../../services/serviceTontine';
 import { rechercherMembreMoneyland } from '../../services/serviceMembresMoneyland';
-import type { Compte, GroupeTontine, MembreTontine } from '../../types';
+import type { Compte } from '../../types';
 import type { MembreMoneylandTrouve } from '../../services/serviceMembresMoneyland';
 
-const FREQUENCES: GroupeTontine['frequence'][] = ['Mensuelle', 'Hebdomadaire'];
+const FREQUENCES = ['Mensuelle', 'Hebdomadaire'] as const;
+type Frequence = typeof FREQUENCES[number];
 const MONTANTS_RAPIDES = [5_000, 10_000, 25_000, 50_000, 100_000];
 
 // ── Indicateur d'étapes ─────────────────────────────────────────────────────
@@ -73,13 +74,13 @@ export default function EcranCreationTontine() {
   const [nom, setNom] = useState('');
   const [montant, setMontant] = useState<number | null>(null);
   const [montantPerso, setMontantPerso] = useState('');
-  const [frequence, setFrequence] = useState<GroupeTontine['frequence']>('Mensuelle');
+  const [frequence, setFrequence] = useState<Frequence>('Mensuelle');
   const [compteId, setCompteId] = useState('');
 
   // Étape 2 — membres
-  const [membres, setMembres] = useState<(MembreTontine & { trouveSur?: MembreMoneylandTrouve })[]>(() => {
+  const [membres, setMembres] = useState<{ id: string; nom: string; telephone?: string; estMoi?: boolean; trouveSur?: MembreMoneylandTrouve }[]>(() => {
     if (!utilisateur) return [];
-    return [{ id: 'moi', nom: `${utilisateur.prenom} ${utilisateur.nom}`, estMoi: true }];
+    return [{ id: utilisateur.id, nom: `${utilisateur.prenom} ${utilisateur.nom}`, estMoi: true }];
   });
   const [recherche, setRecherche] = useState('');
   const [etatRecherche, setEtatRecherche] = useState<'idle' | 'recherche' | 'trouve' | 'absent'>('idle');
@@ -155,10 +156,10 @@ export default function EcranCreationTontine() {
 
   function inviterExterieur() {
     const numero = recherche.replace(/\D/g, '');
-    const msg = encodeURIComponent(`Rejoins-moi sur Moneyland pour notre tontine ! Télécharge l'application et inscris-toi.`);
+    const msg = encodeURIComponent(`Rejoins-moi sur MyMOFI pour notre tontine ! Télécharge l'application et inscris-toi.`);
     Alert.alert(
       'Inviter ce membre',
-      `Ce numéro n'est pas encore sur Moneyland. Comment voulez-vous l'inviter ?`,
+      `Ce numéro n'est pas encore sur MyMOFI. Comment voulez-vous l'inviter ?`,
       [
         { text: 'Annuler', style: 'cancel' },
         {
@@ -194,13 +195,20 @@ export default function EcranCreationTontine() {
   async function confirmerCreation() {
     setCreation(true);
     try {
-      const membresFinaux: MembreTontine[] = membres.map(m => ({
-        id: m.id,
-        nom: m.nom,
-        telephone: m.telephone,
-        estMoi: m.estMoi,
-      }));
-      await creerGroupe({ nom: nom.trim(), montantCotisation: montantFinal, frequence, membres: membresFinaux, compteId });
+      // Le créateur est ajouté côté service : ici on ne transmet que les
+      // sociétaires invités, identifiés par leur compte MyMOFI.
+      const invites = membres.filter(m => !m.estMoi).map(m => m.id);
+      await creerTontine({
+        nom: nom.trim(),
+        miseParTour: montantFinal,
+        frequence: frequence === 'Hebdomadaire' ? 'hebdo' : 'mensuel',
+        membresIds: invites,
+      });
+      Alert.alert(
+        'Invitations envoyées',
+        "Chaque membre dispose d'un jour pour accepter les clauses. La tontine "
+        + 'démarrera ensuite avec ceux qui ont accepté.',
+      );
       router.replace('/(tabs)/epargne');
     } catch (e: any) {
       Alert.alert('Erreur', e.message || 'Impossible de créer la tontine.');
@@ -289,7 +297,7 @@ export default function EcranCreationTontine() {
                 ))}
               </View>
 
-              <Text style={s.label}>Compte Moneyland lié</Text>
+              <Text style={s.label}>Compte MyMOFI lié</Text>
               {comptes.length === 0 ? (
                 <View style={s.alerteBox}>
                   <Ionicons name="alert-circle-outline" size={18} color="#E65100" />
@@ -330,7 +338,7 @@ export default function EcranCreationTontine() {
                     style={s.rechercheInput}
                     value={recherche}
                     onChangeText={setRecherche}
-                    placeholder="Numéro de compte ou téléphone Moneyland…"
+                    placeholder="Numéro de compte ou téléphone MyMOFI…"
                     placeholderTextColor={C.texteFaible}
                     keyboardType="phone-pad"
                     returnKeyType="search"
@@ -359,7 +367,7 @@ export default function EcranCreationTontine() {
                           <Text style={s.membreTrouveNom}>{membreTrouve.prenom} {membreTrouve.nom}</Text>
                           <View style={s.badgeML}>
                             <Ionicons name="shield-checkmark" size={11} color={C.primaire} />
-                            <Text style={s.badgeMLTxt}>Moneyland</Text>
+                            <Text style={s.badgeMLTxt}>MyMOFI</Text>
                           </View>
                         </View>
                         <Text style={s.membreTrouveTel}>{membreTrouve.telephone}</Text>
@@ -380,8 +388,8 @@ export default function EcranCreationTontine() {
                         <Ionicons name="person-outline" size={22} color="#BBB" />
                       </View>
                       <View style={{ flex: 1 }}>
-                        <Text style={s.membreAbsentTxt}>Numéro non trouvé sur Moneyland</Text>
-                        <Text style={s.membreAbsentSous}>Ce numéro n'est pas encore membre de Moneyland.</Text>
+                        <Text style={s.membreAbsentTxt}>Numéro non trouvé sur MyMOFI</Text>
+                        <Text style={s.membreAbsentSous}>Ce numéro n'est pas encore membre de MyMOFI.</Text>
                       </View>
                     </View>
                     <TouchableOpacity style={s.btnInviter} onPress={inviterExterieur}>
@@ -416,7 +424,7 @@ export default function EcranCreationTontine() {
                     {mb.trouveSur && (
                       <View style={s.badgeMLSmall}>
                         <Ionicons name="shield-checkmark" size={10} color={C.primaire} />
-                        <Text style={s.badgeMLSmallTxt}>Vérifié sur Moneyland</Text>
+                        <Text style={s.badgeMLSmallTxt}>Vérifié sur MyMOFI</Text>
                       </View>
                     )}
                   </View>

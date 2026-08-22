@@ -1,9 +1,24 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, TextInput, Alert } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Alert, Dimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { useTheme, PaletteTheme } from '../contexts/ThemeContext';
+import ChampSaisie from './ChampSaisie';
 import { comptesApi } from '../services/api/endpoints';
+import { supprimerDossierEnAttenteSynchronisation } from '../services/serviceComptes';
 import type { Compte, StatutCompte } from '../types';
+
+const { width } = Dimensions.get('window');
+const CARD_W = (width - 20 * 2 - 14) / 2;
+
+const OPERATEURS = [
+  { id: 'mtn',    label: 'MTN Mobile Money', ussd: '*126#',    couleur: '#FFCC00',
+    logo: require('../../assets/images/mtn.png') as number },
+  { id: 'orange', label: 'Orange Money',     ussd: '#150*50#', couleur: '#FF7900',
+    logo: require('../../assets/images/orange.png') as number },
+] as const;
+
+type OperateurId = typeof OPERATEURS[number]['id'];
 
 /**
  * Dossier d'ouverture en cours, vu par le sociétaire.
@@ -45,34 +60,67 @@ export default function CarteDossier({
 }) {
   const { C } = useTheme();
   const s = React.useMemo(() => creerStyles(C), [C]);
-  const [reference, setReference] = useState('');
-  const [saisieOuverte, setSaisieOuverte] = useState(false);
+  const [operateur, setOperateur] = useState<OperateurId>('mtn');
+  const [telephone, setTelephone] = useState('');
+  const [phase, setPhase] = useState<'bouton' | 'form' | 'ussd'>('bouton');
   const [enCours, setEnCours] = useState(false);
 
   const etape = ETAPES.findIndex(e => e.statut === compte.statut);
   const aRegler = compte.statut === 'en_attente_paiement';
   const refuse = compte.statut === 'refuse';
   const expire = compte.statut === 'expire';
+  const synchronisationEnAttente = compte.numero.startsWith('HORS-LIGNE-');
 
-  async function regler() {
-    if (reference.trim().length < 3) {
-      Alert.alert('Référence requise', 'Saisissez la référence de votre paiement Mobile Money.');
+  const op = OPERATEURS.find(o => o.id === operateur)!;
+
+  function formaterTelephone(v: string): string {
+    const c = v.replace(/\D/g, '').slice(0, 9);
+    if (c.length <= 1) return c;
+    if (c.length <= 3) return `${c[0]} ${c.slice(1)}`;
+    if (c.length <= 5) return `${c[0]} ${c.slice(1, 3)} ${c.slice(3)}`;
+    if (c.length <= 7) return `${c[0]} ${c.slice(1, 3)} ${c.slice(3, 5)} ${c.slice(5)}`;
+    return `${c[0]} ${c.slice(1, 3)} ${c.slice(3, 5)} ${c.slice(5, 7)} ${c.slice(7)}`;
+  }
+
+  function allerUSSD() {
+    if (!telephone || telephone.replace(/\D/g, '').length < 8) {
+      Alert.alert('Numéro requis', 'Saisissez votre numéro Mobile Money (9 chiffres).');
       return;
     }
+    setPhase('ussd');
+  }
+
+  async function confirmerPaiement() {
     setEnCours(true);
     try {
-      const res = await comptesApi.reglerAdhesion(compte.id, reference.trim());
+      const res = await comptesApi.reglerAdhesion(compte.id, telephone.replace(/\D/g, ''));
       if (!res.succes) {
         Alert.alert('Règlement refusé', res.erreur);
         return;
       }
-      setSaisieOuverte(false);
-      setReference('');
+      setPhase('bouton');
+      setTelephone('');
       Alert.alert('Compte activé', 'Votre règlement est enregistré. Votre compte est actif.');
       onChangement();
     } finally {
       setEnCours(false);
     }
+  }
+
+  function confirmerSuppression() {
+    Alert.alert(
+      'Supprimer cette demande ?',
+      "Elle sera supprimée de ce téléphone et ne sera pas envoyée à MyMOFI.",
+      [
+        { text: 'Annuler', style: 'cancel' },
+        {
+          text: 'Supprimer', style: 'destructive', onPress: async () => {
+            await supprimerDossierEnAttenteSynchronisation(compte.id, compte.type);
+            onChangement();
+          },
+        },
+      ],
+    );
   }
 
   return (
@@ -87,8 +135,20 @@ export default function CarteDossier({
         </View>
         <View style={{ flex: 1, marginLeft: 12 }}>
           <Text style={s.titre}>{compte.type}</Text>
-          <Text style={s.sousTitre}>Dossier {compte.numero}</Text>
+          <Text style={s.sousTitre}>
+            {synchronisationEnAttente ? 'En attente de synchronisation' : `Dossier ${compte.numero}`}
+          </Text>
         </View>
+        {synchronisationEnAttente && (
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Options de la demande"
+            onPress={confirmerSuppression}
+            style={s.options}
+          >
+            <Ionicons name="ellipsis-vertical" size={20} color={C.texteFaible} />
+          </TouchableOpacity>
+        )}
       </View>
 
       {/* Fil des étapes — masqué quand le dossier est clos. */}
@@ -112,7 +172,9 @@ export default function CarteDossier({
       )}
 
       <Text style={s.message}>
-        {compte.statut === 'en_attente' &&
+        {synchronisationEnAttente &&
+          "Votre demande est enregistrée sur ce téléphone. Elle sera envoyée à l'agence dès le retour du réseau."}
+        {compte.statut === 'en_attente' && !synchronisationEnAttente &&
           "Vos pièces sont au guichet de votre agence. La guichetière les vérifie."}
         {compte.statut === 'transmis_chef' &&
           "Vos pièces sont vérifiées. Le chef d'agence examine votre demande."}
@@ -129,37 +191,80 @@ export default function CarteDossier({
         </View>
       )}
 
-      {aRegler && !saisieOuverte && (
-        <TouchableOpacity style={s.bouton} onPress={() => setSaisieOuverte(true)} activeOpacity={0.85}>
+      {aRegler && phase === 'bouton' && (
+        <TouchableOpacity style={s.bouton} onPress={() => setPhase('form')} activeOpacity={0.85}>
           <Ionicons name="card-outline" size={16} color="#fff" />
           <Text style={s.boutonTxt}>Régler {fcfa(compte.montantAPayer)}</Text>
         </TouchableOpacity>
       )}
 
-      {aRegler && saisieOuverte && (
+      {aRegler && phase === 'form' && (
         <View style={s.saisie}>
-          <TextInput
-            style={s.champ}
-            value={reference}
-            onChangeText={setReference}
-            placeholder="Référence de votre paiement Mobile Money"
-            placeholderTextColor={C.texteFaible}
-            autoFocus
+          <View style={s.operateursRangee}>
+            {OPERATEURS.map(o => (
+              <TouchableOpacity
+                key={o.id}
+                onPress={() => setOperateur(o.id)}
+                activeOpacity={0.88}
+                style={[s.operateurCarte, operateur === o.id && { borderColor: o.couleur }]}
+              >
+                <Image source={o.logo} style={s.operateurLogo} contentFit="cover" />
+                {operateur === o.id && (
+                  <View style={s.operateurCoche}>
+                    <Ionicons name="checkmark-circle" size={18} color={o.couleur} />
+                  </View>
+                )}
+              </TouchableOpacity>
+            ))}
+          </View>
+          <ChampSaisie
+            label={`Numéro ${op.label}`}
+            icone="phone-portrait-outline"
+            value={telephone}
+            onChangeText={v => setTelephone(formaterTelephone(v))}
+            keyboardType="phone-pad"
+            placeholder="6 XX XX XX XX"
           />
           <View style={s.saisieBoutons}>
             <TouchableOpacity
-              style={[s.bouton, { flex: 1 }, enCours && s.boutonInactif]}
-              onPress={regler}
-              disabled={enCours}
+              style={[s.bouton, { flex: 1 }]}
+              onPress={allerUSSD}
               activeOpacity={0.85}
             >
-              <Text style={s.boutonTxt}>{enCours ? 'Envoi…' : 'Confirmer'}</Text>
+              <Text style={s.boutonTxt}>Continuer</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={s.boutonSecondaire}
-              onPress={() => { setSaisieOuverte(false); setReference(''); }}
+              onPress={() => { setPhase('bouton'); setTelephone(''); }}
             >
               <Text style={s.boutonSecondaireTxt}>Annuler</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
+
+      {aRegler && phase === 'ussd' && (
+        <View style={s.saisie}>
+          <View style={[s.ussdBox, { borderColor: op.couleur }]}>
+            <Text style={s.ussdCode}>{op.ussd}</Text>
+          </View>
+          <Text style={s.ussdEtape}>1. Composez <Text style={{ fontWeight: '800' }}>{op.ussd}</Text> depuis le {op.label}.</Text>
+          <Text style={s.ussdEtape}>2. Suivez les instructions et validez le paiement de {fcfa(compte.montantAPayer)}.</Text>
+          <Text style={s.ussdEtape}>3. Revenez ici et confirmez ci-dessous.</Text>
+          <View style={s.saisieBoutons}>
+            <TouchableOpacity
+              style={[s.bouton, { flex: 1 }, enCours && s.boutonInactif]}
+              onPress={confirmerPaiement}
+              disabled={enCours}
+              activeOpacity={0.85}
+            >
+              <Text style={s.boutonTxt}>{enCours ? 'Envoi…' : "J'ai payé"}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={s.boutonSecondaire}
+              onPress={() => setPhase('form')}
+            >
+              <Text style={s.boutonSecondaireTxt}>Retour</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -184,6 +289,7 @@ function creerStyles(C: PaletteTheme) {
       justifyContent: 'center', alignItems: 'center',
     },
     iconeAction: { backgroundColor: '#ffedd5' },
+    options: { padding: 6, marginRight: -6 },
     titre: { fontSize: 14, fontWeight: '800', color: C.texte },
     sousTitre: { fontSize: 11, color: C.texteFaible, marginTop: 2 },
 
@@ -225,5 +331,23 @@ function creerStyles(C: PaletteTheme) {
     saisieBoutons: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     boutonSecondaire: { paddingHorizontal: 16, paddingVertical: 12, marginTop: 12 },
     boutonSecondaireTxt: { fontSize: 13, fontWeight: '600', color: C.texteFaible },
+
+    operateursRangee: { flexDirection: 'row', gap: 10, marginBottom: 12 },
+    operateurCarte: {
+      width: CARD_W, height: 60, borderRadius: 12, overflow: 'hidden',
+      borderWidth: 2, borderColor: 'transparent', backgroundColor: '#fff',
+    },
+    operateurLogo: { width: '100%', height: '100%' },
+    operateurCoche: {
+      position: 'absolute', top: 4, right: 4,
+      backgroundColor: '#fff', borderRadius: 9,
+    },
+
+    ussdBox: {
+      backgroundColor: C.surface, borderRadius: 14, paddingVertical: 16,
+      alignItems: 'center', marginBottom: 12, borderWidth: 2,
+    },
+    ussdCode: { fontSize: 24, fontWeight: '900', color: C.texte, letterSpacing: 2 },
+    ussdEtape: { fontSize: 12, color: C.texteSecondaire, lineHeight: 18, marginBottom: 6 },
   });
 }

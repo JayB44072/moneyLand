@@ -70,7 +70,7 @@ export default function EcranSouscrireParts() {
         <tr><td class="cle">Montant total</td><td class="val">${formatMonnaie(r.montantTotal)}</td></tr>
         <tr><td class="cle">Statut</td><td class="val">Validé</td></tr>
       </table>
-      <div class="mention">Ce reçu atteste de votre souscription de parts sociales auprès de Moneyland Finances.</div>
+      <div class="mention">Ce reçu atteste de votre souscription de parts sociales auprès de MyMOFI.</div>
     </body></html>`;
   }
 

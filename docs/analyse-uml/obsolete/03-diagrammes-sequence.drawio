@@ -1,0 +1,637 @@
+<mxfile host="app.diagrams.net" agent="MyMOFI" version="24.7.17" type="device">
+
+  <!-- ===================== SEQ 1 — S'authentifier ===================== -->
+  <diagram id="seq-auth" name="SEQ1 — S'authentifier">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" /><mxCell id="1" parent="0" />
+
+        <mxCell id="t" value="SEQ1 — S'authentifier (UC_02)" style="text;html=1;fontSize=18;fontStyle=1;align=center;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="300" y="16" width="800" height="30" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ln1" value=":Sociétaire" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="80" y="70" width="150" height="700" as="geometry" />
+        </mxCell>
+        <mxCell id="ln2" value=":AppMobile" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="290" y="70" width="150" height="700" as="geometry" />
+        </mxCell>
+        <mxCell id="ln3" value=":Gateway" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="500" y="70" width="150" height="700" as="geometry" />
+        </mxCell>
+        <mxCell id="ln4" value=":ServiceAuth" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="710" y="70" width="150" height="700" as="geometry" />
+        </mxCell>
+        <mxCell id="ln5" value=":BaseDonnees" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="920" y="70" width="150" height="700" as="geometry" />
+        </mxCell>
+        <mxCell id="ln6" value=":JournalAudit" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="1130" y="70" width="150" height="700" as="geometry" />
+        </mxCell>
+
+        <mxCell id="m1" value="1 : saisirIdentifiants(telephone, codePin)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="155" y="160" as="sourcePoint" /><mxPoint x="365" y="160" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m2" value="2 : POST /auth/connexion-client" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="365" y="200" as="sourcePoint" /><mxPoint x="575" y="200" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m3" value="3 : acheminer(requete)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="575" y="240" as="sourcePoint" /><mxPoint x="785" y="240" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m4" value="4 : rechercherUtilisateur(telephone)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="785" y="280" as="sourcePoint" /><mxPoint x="995" y="280" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m5" value="5 : utilisateur" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="995" y="315" as="sourcePoint" /><mxPoint x="785" y="315" as="targetPoint" /></mxGeometry>
+        </mxCell>
+
+        <mxCell id="frag" value="alt" style="shape=umlFrame;whiteSpace=wrap;html=1;fontSize=11;fontStyle=1;width=60;height=26;" vertex="1" parent="1">
+          <mxGeometry x="700" y="340" width="480" height="330" as="geometry" />
+        </mxCell>
+        <mxCell id="g1" value="[codePin valide]" style="text;html=1;fontSize=11;fontStyle=2;align=left;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="765" y="342" width="200" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="m6" value="6 : verifierBcrypt(codePin)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="785" y="382" as="sourcePoint" /><mxPoint x="880" y="382" as="targetPoint" /><Array as="points"><mxPoint x="860" y="368" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="m7" value="7 : genererJeton(uid, role, agence)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="785" y="425" as="sourcePoint" /><mxPoint x="880" y="425" as="targetPoint" /><Array as="points"><mxPoint x="860" y="411" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="m8" value="8 : journaliser(connexion)" style="html=1;verticalAlign=bottom;endArrow=open;endFill=0;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="785" y="465" as="sourcePoint" /><mxPoint x="1205" y="465" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m9" value="9 : jeton := {token, utilisateur}" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="785" y="505" as="sourcePoint" /><mxPoint x="365" y="505" as="targetPoint" /></mxGeometry>
+        </mxCell>
+
+        <mxCell id="sep" style="endArrow=none;dashed=1;html=1;strokeColor=#000000;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="700" y="530" as="sourcePoint" /><mxPoint x="1180" y="530" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="g2" value="[codePin invalide]" style="text;html=1;fontSize=11;fontStyle=2;align=left;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="710" y="534" width="200" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="m10" value="10 : incrementerTentatives()" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="785" y="578" as="sourcePoint" /><mxPoint x="995" y="578" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m11" value="11 : journaliser(echec_connexion)" style="html=1;verticalAlign=bottom;endArrow=open;endFill=0;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="785" y="615" as="sourcePoint" /><mxPoint x="1205" y="615" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m12" value="12 : erreur 401 « Identifiants invalides »" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;fontSize=11;strokeColor=#cc0000;fontColor=#cc0000;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="785" y="652" as="sourcePoint" /><mxPoint x="365" y="652" as="targetPoint" /></mxGeometry>
+        </mxCell>
+
+        <mxCell id="m13" value="13 : afficherTableauDeBord()" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="365" y="710" as="sourcePoint" /><mxPoint x="155" y="710" as="targetPoint" /></mxGeometry>
+        </mxCell>
+
+        <mxCell id="note" value="Postcondition d'échec : aucune session n'est créée et la tentative&#10;est journalisée. Au-delà de 3 échecs, le compte est bloqué&#10;temporairement (voir UC_02, scénario 4b)." style="shape=note;whiteSpace=wrap;html=1;size=14;fontSize=10;align=left;spacingLeft=6;fillColor=#fffbe6;strokeColor=#d19a00;" vertex="1" parent="1">
+          <mxGeometry x="80" y="800" width="420" height="70" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+
+  <!-- ===================== SEQ 2 — Ouverture de compte ===================== -->
+  <diagram id="seq-ouverture" name="SEQ2 — Ouverture de compte">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" /><mxCell id="1" parent="0" />
+
+        <mxCell id="t" value="SEQ2 — Ouverture d'un compte : du dépôt de la demande à l'activation" style="text;html=1;fontSize=18;fontStyle=1;align=center;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="200" y="16" width="1100" height="30" as="geometry" />
+        </mxCell>
+
+        <mxCell id="l1" value=":Sociétaire" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="70" width="130" height="900" as="geometry" />
+        </mxCell>
+        <mxCell id="l2" value=":ServiceComptes" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="240" y="70" width="130" height="900" as="geometry" />
+        </mxCell>
+        <mxCell id="l3" value=":ServiceIA" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="420" y="70" width="130" height="900" as="geometry" />
+        </mxCell>
+        <mxCell id="l4" value=":Guichetière" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="600" y="70" width="130" height="900" as="geometry" />
+        </mxCell>
+        <mxCell id="l5" value=":Directeur" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="780" y="70" width="130" height="900" as="geometry" />
+        </mxCell>
+        <mxCell id="l6" value=":ServiceNotif" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="960" y="70" width="130" height="900" as="geometry" />
+        </mxCell>
+        <mxCell id="l7" value=":MobileMoney" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;strokeColor=#3b82f6;" vertex="1" parent="1">
+          <mxGeometry x="1140" y="70" width="130" height="900" as="geometry" />
+        </mxCell>
+
+        <mxCell id="s1" value="1 : ouvrirCompte(produit, pieces, gps)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="125" y="150" as="sourcePoint" /><mxPoint x="305" y="150" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="s2" value="2 : creerDossier(statut = en_attente)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="305" y="190" as="sourcePoint" /><mxPoint x="390" y="190" as="targetPoint" /><Array as="points"><mxPoint x="375" y="176" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="s3" value="3 : analyserPieces(documents)" style="html=1;verticalAlign=bottom;endArrow=open;endFill=0;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="305" y="230" as="sourcePoint" /><mxPoint x="485" y="230" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="s4" value="4 : notifier(« demande reçue »)" style="html=1;verticalAlign=bottom;endArrow=open;endFill=0;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="305" y="270" as="sourcePoint" /><mxPoint x="1025" y="270" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="s5" value="5 : notifier(« nouveau dossier »)" style="html=1;verticalAlign=bottom;endArrow=open;endFill=0;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="305" y="310" as="sourcePoint" /><mxPoint x="665" y="310" as="targetPoint" /></mxGeometry>
+        </mxCell>
+
+        <mxCell id="loopf" value="loop" style="shape=umlFrame;whiteSpace=wrap;html=1;fontSize=11;fontStyle=1;width=60;height=26;" vertex="1" parent="1">
+          <mxGeometry x="230" y="340" width="500" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="loopg" value="[pour chaque pièce du dossier]" style="text;html=1;fontSize=11;fontStyle=2;align=left;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="295" y="342" width="250" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="s6" value="6 : consulterPiece(documentId)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="665" y="382" as="sourcePoint" /><mxPoint x="305" y="382" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="s7" value="7 : validerPiece(documentId, valide)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="665" y="425" as="sourcePoint" /><mxPoint x="305" y="425" as="targetPoint" /></mxGeometry>
+        </mxCell>
+
+        <mxCell id="optf" value="opt" style="shape=umlFrame;whiteSpace=wrap;html=1;fontSize=11;fontStyle=1;width=60;height=26;" vertex="1" parent="1">
+          <mxGeometry x="230" y="490" width="500" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="optg" value="[toutes les pièces déposées et vérifiées]" style="text;html=1;fontSize=11;fontStyle=2;align=left;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="295" y="492" width="300" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="s8" value="8 : transmettreAuDirecteur(compteId)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="665" y="545" as="sourcePoint" /><mxPoint x="305" y="545" as="targetPoint" /></mxGeometry>
+        </mxCell>
+
+        <mxCell id="s9" value="9 : notifier(« dossier à valider »)" style="html=1;verticalAlign=bottom;endArrow=open;endFill=0;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="305" y="615" as="sourcePoint" /><mxPoint x="845" y="615" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="s10" value="10 : validerCompte(compteId, approuver)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="845" y="655" as="sourcePoint" /><mxPoint x="305" y="655" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="s11" value="11 : statut := en_attente_paiement" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="305" y="695" as="sourcePoint" /><mxPoint x="390" y="695" as="targetPoint" /><Array as="points"><mxPoint x="375" y="681" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="s12" value="12 : notifier(« demande approuvée », montant, échéance)" style="html=1;verticalAlign=bottom;endArrow=open;endFill=0;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="305" y="735" as="sourcePoint" /><mxPoint x="1025" y="735" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="s13" value="13 : pousserNotification()" style="html=1;verticalAlign=bottom;endArrow=open;endFill=0;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1025" y="775" as="sourcePoint" /><mxPoint x="125" y="775" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="s14" value="14 : reglerAdhesion(operateur, telephone)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="125" y="815" as="sourcePoint" /><mxPoint x="305" y="815" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="s15" value="15 : confirmerPaiement(reference)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;strokeColor=#3b82f6;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="305" y="855" as="sourcePoint" /><mxPoint x="1205" y="855" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="s16" value="16 : statut := actif" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="305" y="900" as="sourcePoint" /><mxPoint x="125" y="900" as="targetPoint" /></mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+
+  <!-- ===================== SEQ 3 — Dépôt Mobile Money ===================== -->
+  <diagram id="seq-depot" name="SEQ3 — Dépôt Mobile Money">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" /><mxCell id="1" parent="0" />
+
+        <mxCell id="t" value="SEQ3 — Dépôt par Mobile Money" style="text;html=1;fontSize=18;fontStyle=1;align=center;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="250" y="16" width="900" height="30" as="geometry" />
+        </mxCell>
+
+        <mxCell id="l1" value=":Sociétaire" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="70" y="70" width="140" height="820" as="geometry" />
+        </mxCell>
+        <mxCell id="l2" value=":AppMobile" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="260" y="70" width="140" height="820" as="geometry" />
+        </mxCell>
+        <mxCell id="l3" value="MTN / Orange&#10;«API»" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;strokeColor=#3b82f6;" vertex="1" parent="1">
+          <mxGeometry x="450" y="70" width="140" height="820" as="geometry" />
+        </mxCell>
+        <mxCell id="l4" value=":ServiceTransactions" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="640" y="70" width="140" height="820" as="geometry" />
+        </mxCell>
+        <mxCell id="l5" value="compte:CompteBancaire" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="830" y="70" width="150" height="820" as="geometry" />
+        </mxCell>
+        <mxCell id="l6" value="coffre:CoffreAgence" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="1030" y="70" width="150" height="820" as="geometry" />
+        </mxCell>
+        <mxCell id="l7" value=":ServiceNotif" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="1230" y="70" width="140" height="820" as="geometry" />
+        </mxCell>
+
+        <mxCell id="d1" value="1 : choisirOperateur(MTN), saisirNumero, montant" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="140" y="150" as="sourcePoint" /><mxPoint x="330" y="150" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="d2" value="2 : afficherCodeUSSD(*126#)" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="330" y="190" as="sourcePoint" /><mxPoint x="140" y="190" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="d3" value="3 : composerUSSD(*126#) [hors application]" style="html=1;verticalAlign=bottom;endArrow=open;endFill=0;fontSize=11;strokeColor=#3b82f6;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="140" y="235" as="sourcePoint" /><mxPoint x="520" y="235" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="d4" value="4 : débiter le portefeuille Mobile Money" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;fontSize=11;strokeColor=#3b82f6;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="520" y="275" as="sourcePoint" /><mxPoint x="140" y="275" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="d5" value="5 : confirmerPaiement()" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="140" y="315" as="sourcePoint" /><mxPoint x="330" y="315" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="d6" value="6 : POST /transactions/depot(compteId, montant, operateurMobile, telephone)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="330" y="360" as="sourcePoint" /><mxPoint x="710" y="360" as="targetPoint" /></mxGeometry>
+        </mxCell>
+
+        <mxCell id="critf" value="critical" style="shape=umlFrame;whiteSpace=wrap;html=1;fontSize=11;fontStyle=1;width=70;height=26;" vertex="1" parent="1">
+          <mxGeometry x="630" y="390" width="580" height="290" as="geometry" />
+        </mxCell>
+        <mxCell id="critg" value="{transaction ACID — verrou SELECT ... FOR UPDATE}" style="text;html=1;fontSize=11;fontStyle=2;align=left;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="705" y="392" width="400" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="d7" value="7 : verrouiller()" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="710" y="435" as="sourcePoint" /><mxPoint x="905" y="435" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="d8" value="8 : verifierStatutActif()" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="710" y="475" as="sourcePoint" /><mxPoint x="905" y="475" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="d9" value="9 : crediter(montant)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="710" y="520" as="sourcePoint" /><mxPoint x="905" y="520" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="d10" value="10 : entree(montant)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="710" y="565" as="sourcePoint" /><mxPoint x="1105" y="565" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="d11" value="11 : enregistrerMouvementCoffre()" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1105" y="610" as="sourcePoint" /><mxPoint x="1180" y="610" as="targetPoint" /><Array as="points"><mxPoint x="1165" y="596" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="d12" value="12 : rejouerOperationsGelees(agence)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="710" y="655" as="sourcePoint" /><mxPoint x="790" y="655" as="targetPoint" /><Array as="points"><mxPoint x="775" y="641" /></Array></mxGeometry>
+        </mxCell>
+
+        <mxCell id="d13" value="13 : notifier(« dépôt reçu », operateur, numéro)" style="html=1;verticalAlign=bottom;endArrow=open;endFill=0;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="710" y="710" as="sourcePoint" /><mxPoint x="1300" y="710" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="d14" value="14 : transaction := {reference, soldeApres}" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="710" y="755" as="sourcePoint" /><mxPoint x="330" y="755" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="d15" value="15 : afficherRecu(reference, nouveauSolde)" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="330" y="800" as="sourcePoint" /><mxPoint x="140" y="800" as="targetPoint" /></mxGeometry>
+        </mxCell>
+
+        <mxCell id="note" value="L'opérateur et le numéro sont conservés avec l'opération :&#10;sans eux, un sociétaire possédant plusieurs numéros ne&#10;peut pas identifier son versement, et une réclamation&#10;auprès de l'opérateur devient impossible à instruire." style="shape=note;whiteSpace=wrap;html=1;size=14;fontSize=10;align=left;spacingLeft=6;fillColor=#fffbe6;strokeColor=#d19a00;" vertex="1" parent="1">
+          <mxGeometry x="70" y="920" width="420" height="80" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+
+  <!-- ===================== SEQ 4 — Retrait gelé et approvisionnement ===================== -->
+  <diagram id="seq-appro" name="SEQ4 — Retrait gelé / approvisionnement">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" /><mxCell id="1" parent="0" />
+
+        <mxCell id="t" value="SEQ4 — Retrait gelé faute de liquidités, approvisionnement et reprise automatique" style="text;html=1;fontSize=18;fontStyle=1;align=center;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="150" y="16" width="1200" height="30" as="geometry" />
+        </mxCell>
+
+        <mxCell id="l1" value=":Sociétaire" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="70" width="130" height="960" as="geometry" />
+        </mxCell>
+        <mxCell id="l2" value=":ServiceTransactions" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="240" y="70" width="150" height="960" as="geometry" />
+        </mxCell>
+        <mxCell id="l3" value="coffre:CoffreAgence" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="440" y="70" width="150" height="960" as="geometry" />
+        </mxCell>
+        <mxCell id="l4" value="demande:DemandeAppro" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="640" y="70" width="160" height="960" as="geometry" />
+        </mxCell>
+        <mxCell id="l5" value=":ServiceNotif" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="850" y="70" width="140" height="960" as="geometry" />
+        </mxCell>
+        <mxCell id="l6" value=":DirectionGenerale" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1040" y="70" width="150" height="960" as="geometry" />
+        </mxCell>
+        <mxCell id="l7" value="siege:CoffreAgence" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="1240" y="70" width="150" height="960" as="geometry" />
+        </mxCell>
+
+        <mxCell id="r1" value="1 : retrait(compteId, 5 000)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="125" y="150" as="sourcePoint" /><mxPoint x="315" y="150" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="r2" value="2 : verrouillerEtLireSolde()" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="315" y="190" as="sourcePoint" /><mxPoint x="515" y="190" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="r3" value="3 : solde = 1 000" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="515" y="228" as="sourcePoint" /><mxPoint x="315" y="228" as="targetPoint" /></mxGeometry>
+        </mxCell>
+
+        <mxCell id="altf" value="alt" style="shape=umlFrame;whiteSpace=wrap;html=1;fontSize=11;fontStyle=1;width=60;height=26;" vertex="1" parent="1">
+          <mxGeometry x="230" y="255" width="1170" height="640" as="geometry" />
+        </mxCell>
+        <mxCell id="altg1" value="[coffre.solde &lt; montant demandé]" style="text;html=1;fontSize=11;fontStyle=2;align=left;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="295" y="257" width="300" height="20" as="geometry" />
+        </mxCell>
+
+        <mxCell id="r4" value="4 : statut := en_attente_fonds  (le compte N'EST PAS débité)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="315" y="300" as="sourcePoint" /><mxPoint x="400" y="300" as="targetPoint" /><Array as="points"><mxPoint x="385" y="286" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="r5" value="5 : create(agence, manque + dotation)" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="315" y="345" as="sourcePoint" /><mxPoint x="715" y="345" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="r6" value="6 : notifier(« demande en cours de traitement »)" style="html=1;verticalAlign=bottom;endArrow=open;endFill=0;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="315" y="390" as="sourcePoint" /><mxPoint x="915" y="390" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="r7" value="7 : notifier(« retrait bloqué faute de liquidités »)" style="html=1;verticalAlign=bottom;endArrow=open;endFill=0;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="315" y="430" as="sourcePoint" /><mxPoint x="1110" y="430" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="r8" value="8 : traiterDemande(id, approuver, montant)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1110" y="475" as="sourcePoint" /><mxPoint x="315" y="475" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="r9" value="9 : prelever(montant)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="315" y="515" as="sourcePoint" /><mxPoint x="1315" y="515" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="r10" value="10 : approvisionner(montant)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="315" y="555" as="sourcePoint" /><mxPoint x="515" y="555" as="targetPoint" /></mxGeometry>
+        </mxCell>
+
+        <mxCell id="loopf" value="loop" style="shape=umlFrame;whiteSpace=wrap;html=1;fontSize=11;fontStyle=1;width=60;height=26;" vertex="1" parent="1">
+          <mxGeometry x="250" y="585" width="620" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="loopg" value="[opérations gelées, par ordre d'arrivée, tant que le coffre le permet]" style="text;html=1;fontSize=11;fontStyle=2;align=left;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="315" y="587" width="460" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="r11" value="11 : debiterCompte(montant)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="315" y="630" as="sourcePoint" /><mxPoint x="400" y="630" as="targetPoint" /><Array as="points"><mxPoint x="385" y="616" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="r12" value="12 : sortie(montant)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="315" y="675" as="sourcePoint" /><mxPoint x="515" y="675" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="r13" value="13 : statut := confirme" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="315" y="720" as="sourcePoint" /><mxPoint x="400" y="720" as="targetPoint" /><Array as="points"><mxPoint x="385" y="706" /></Array></mxGeometry>
+        </mxCell>
+
+        <mxCell id="r14" value="14 : notifier(« retrait disponible »)" style="html=1;verticalAlign=bottom;endArrow=open;endFill=0;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="315" y="800" as="sourcePoint" /><mxPoint x="915" y="800" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="r15" value="15 : pousserNotification()" style="html=1;verticalAlign=bottom;endArrow=open;endFill=0;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="915" y="840" as="sourcePoint" /><mxPoint x="125" y="840" as="targetPoint" /></mxGeometry>
+        </mxCell>
+
+        <mxCell id="sep" style="endArrow=none;dashed=1;html=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="230" y="862" as="sourcePoint" /><mxPoint x="1400" y="862" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="altg2" value="[coffre.solde ≥ montant demandé]" style="text;html=1;fontSize=11;fontStyle=2;align=left;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="240" y="866" width="300" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="r16" value="16 : servirImmediatement()" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="315" y="885" as="sourcePoint" /><mxPoint x="515" y="885" as="targetPoint" /></mxGeometry>
+        </mxCell>
+
+        <mxCell id="note" value="Le client n'est jamais informé du manque de liquidités : l'état de la trésorerie&#10;est une information interne, et l'annoncer entretiendrait une inquiétude sur&#10;la solidité de l'établissement. Il lit « demande en cours de traitement ».&#10;Son compte n'est pas débité tant que l'opération n'est pas servie." style="shape=note;whiteSpace=wrap;html=1;size=14;fontSize=10;align=left;spacingLeft=6;fillColor=#fffbe6;strokeColor=#d19a00;" vertex="1" parent="1">
+          <mxGeometry x="60" y="1060" width="520" height="80" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+
+  <!-- ===================== SEQ 5 — Crédit ===================== -->
+  <diagram id="seq-credit" name="SEQ5 — Demande de crédit">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" /><mxCell id="1" parent="0" />
+
+        <mxCell id="t" value="SEQ5 — Demande de crédit : instruction, vote et décaissement" style="text;html=1;fontSize=18;fontStyle=1;align=center;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="200" y="16" width="1100" height="30" as="geometry" />
+        </mxCell>
+
+        <mxCell id="l1" value=":Sociétaire" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="70" width="130" height="900" as="geometry" />
+        </mxCell>
+        <mxCell id="l2" value=":ServiceCredits" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="240" y="70" width="140" height="900" as="geometry" />
+        </mxCell>
+        <mxCell id="l3" value=":ServiceIA" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;strokeColor=#3b82f6;" vertex="1" parent="1">
+          <mxGeometry x="430" y="70" width="140" height="900" as="geometry" />
+        </mxCell>
+        <mxCell id="l4" value=":ComiteAgence" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="620" y="70" width="140" height="900" as="geometry" />
+        </mxCell>
+        <mxCell id="l5" value=":ComiteGeneral" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="810" y="70" width="140" height="900" as="geometry" />
+        </mxCell>
+        <mxCell id="l6" value="coffre:CoffreAgence" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="1000" y="70" width="150" height="900" as="geometry" />
+        </mxCell>
+        <mxCell id="l7" value=":ServiceNotif" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="1200" y="70" width="140" height="900" as="geometry" />
+        </mxCell>
+
+        <mxCell id="c1" value="1 : demanderCredit(type, montant, duree)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="125" y="150" as="sourcePoint" /><mxPoint x="310" y="150" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="c2" value="2 : verifierEligibilite(anciennete, parts)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="310" y="190" as="sourcePoint" /><mxPoint x="390" y="190" as="targetPoint" /><Array as="points"><mxPoint x="375" y="176" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="c3" value="3 : calculerScore(historique)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;strokeColor=#3b82f6;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="310" y="235" as="sourcePoint" /><mxPoint x="500" y="235" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="c4" value="4 : score := note de solvabilité" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;fontSize=11;strokeColor=#3b82f6;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="500" y="273" as="sourcePoint" /><mxPoint x="310" y="273" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="c5" value="5 : notifier(« demande enregistrée »)" style="html=1;verticalAlign=bottom;endArrow=open;endFill=0;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="310" y="315" as="sourcePoint" /><mxPoint x="1270" y="315" as="targetPoint" /></mxGeometry>
+        </mxCell>
+
+        <mxCell id="loopf" value="loop" style="shape=umlFrame;whiteSpace=wrap;html=1;fontSize=11;fontStyle=1;width=60;height=26;" vertex="1" parent="1">
+          <mxGeometry x="230" y="345" width="560" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="loopg" value="[pour chaque membre du comité d'agence]" style="text;html=1;fontSize=11;fontStyle=2;align=left;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="295" y="347" width="320" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="c6" value="6 : voter(avis, motif)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="690" y="410" as="sourcePoint" /><mxPoint x="310" y="410" as="targetPoint" /></mxGeometry>
+        </mxCell>
+
+        <mxCell id="altf" value="alt" style="shape=umlFrame;whiteSpace=wrap;html=1;fontSize=11;fontStyle=1;width=60;height=26;" vertex="1" parent="1">
+          <mxGeometry x="230" y="485" width="1120" height="250" as="geometry" />
+        </mxCell>
+        <mxCell id="altg1" value="[montant &gt; 1 000 000 FCFA]" style="text;html=1;fontSize=11;fontStyle=2;align=left;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="295" y="487" width="300" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="c7" value="7 : escaladerAuComiteGeneral(dossier)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="310" y="530" as="sourcePoint" /><mxPoint x="880" y="530" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="c8" value="8 : deciderDefinitivement(avis)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="880" y="570" as="sourcePoint" /><mxPoint x="310" y="570" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="sep" style="endArrow=none;dashed=1;html=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="230" y="600" as="sourcePoint" /><mxPoint x="1350" y="600" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="altg2" value="[montant ≤ 1 000 000 FCFA]" style="text;html=1;fontSize=11;fontStyle=2;align=left;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="240" y="604" width="300" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="c9" value="9 : deciderEnAgence(avis)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="690" y="645" as="sourcePoint" /><mxPoint x="310" y="645" as="targetPoint" /></mxGeometry>
+        </mxCell>
+
+        <mxCell id="optf" value="opt" style="shape=umlFrame;whiteSpace=wrap;html=1;fontSize=11;fontStyle=1;width=60;height=26;" vertex="1" parent="1">
+          <mxGeometry x="230" y="755" width="1120" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="optg" value="[crédit accordé]" style="text;html=1;fontSize=11;fontStyle=2;align=left;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="295" y="757" width="300" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="c10" value="10 : decaisser(montant)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="310" y="800" as="sourcePoint" /><mxPoint x="1075" y="800" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="c11" value="11 : genererEcheancier(duree, taux)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="310" y="845" as="sourcePoint" /><mxPoint x="390" y="845" as="targetPoint" /><Array as="points"><mxPoint x="375" y="831" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="c12" value="12 : notifier(« crédit accordé », échéancier)" style="html=1;verticalAlign=bottom;endArrow=open;endFill=0;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="310" y="885" as="sourcePoint" /><mxPoint x="1270" y="885" as="targetPoint" /></mxGeometry>
+        </mxCell>
+
+        <mxCell id="c13" value="13 : consulterEcheancier()" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="310" y="940" as="sourcePoint" /><mxPoint x="125" y="940" as="targetPoint" /></mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+
+<diagram id="seq-tontine" name="SEQ6 — Cycle de la tontine">
+    <mxGraphModel dx="1600" dy="1100" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" /><mxCell id="1" parent="0" />
+
+        <mxCell id="t" value="SEQ6 — Tontine : invitation, cotisation, clôture du tour et pénalités" style="text;html=1;fontSize=18;fontStyle=1;align=center;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="200" y="16" width="1200" height="30" as="geometry" />
+        </mxCell>
+
+        <mxCell id="l1" value=":Créateur" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="50" y="70" width="120" height="1010" as="geometry" />
+        </mxCell>
+        <mxCell id="l2" value=":Membre invité" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="210" y="70" width="130" height="1010" as="geometry" />
+        </mxCell>
+        <mxCell id="l3" value=":ServiceCotisations" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="380" y="70" width="150" height="1010" as="geometry" />
+        </mxCell>
+        <mxCell id="l4" value="tontine:Tontine" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="570" y="70" width="140" height="1010" as="geometry" />
+        </mxCell>
+        <mxCell id="l5" value=":ServiceTransactions" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="750" y="70" width="160" height="1010" as="geometry" />
+        </mxCell>
+        <mxCell id="l6" value="coffre:CoffreAgence" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="950" y="70" width="160" height="1010" as="geometry" />
+        </mxCell>
+        <mxCell id="l7" value=":ServiceNotif" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="1150" y="70" width="140" height="1010" as="geometry" />
+        </mxCell>
+        <mxCell id="l8" value=":Horloge" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;strokeColor=#a855f7;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1330" y="70" width="120" height="1010" as="geometry" />
+        </mxCell>
+
+        <!-- 1. Création -->
+        <mxCell id="m1" value="1 : creerTontine(nom, mise, frequence, membres)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="110" y="150" as="sourcePoint" /><mxPoint x="455" y="150" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m2" value="2 : create(statut = en_attente, invitationsJusqua = J+1)" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="455" y="190" as="sourcePoint" /><mxPoint x="640" y="190" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m3" value="3 : notifier(« invitation à une tontine »)" style="html=1;verticalAlign=bottom;endArrow=open;endFill=0;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="455" y="230" as="sourcePoint" /><mxPoint x="1220" y="230" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m4" value="4 : pousserNotification()" style="html=1;verticalAlign=bottom;endArrow=open;endFill=0;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1220" y="270" as="sourcePoint" /><mxPoint x="275" y="270" as="targetPoint" /></mxGeometry>
+        </mxCell>
+
+        <!-- 2. Réponse -->
+        <mxCell id="m5" value="5 : consulterClauses()" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="275" y="315" as="sourcePoint" /><mxPoint x="455" y="315" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m6" value="6 : clauses := {mise, fréquence, échéance, pénalité 8 %}" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="455" y="355" as="sourcePoint" /><mxPoint x="275" y="355" as="targetPoint" /></mxGeometry>
+        </mxCell>
+
+        <mxCell id="fr1" value="alt" style="shape=umlFrame;whiteSpace=wrap;html=1;fontSize=11;fontStyle=1;width=60;height=26;" vertex="1" parent="1">
+          <mxGeometry x="200" y="380" width="1120" height="230" as="geometry" />
+        </mxCell>
+        <mxCell id="g1" value="[accepte, et tous les invités ont répondu]" style="text;html=1;fontSize=11;fontStyle=2;align=left;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="265" y="382" width="320" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="m7" value="7 : repondre(accepte)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="275" y="425" as="sourcePoint" /><mxPoint x="455" y="425" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m8" value="8 : demarrer()  {ordre de réception recalculé}" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="455" y="465" as="sourcePoint" /><mxPoint x="640" y="465" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m9" value="9 : notifier(« la tontine démarre »)" style="html=1;verticalAlign=bottom;endArrow=open;endFill=0;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="455" y="505" as="sourcePoint" /><mxPoint x="1220" y="505" as="targetPoint" /></mxGeometry>
+        </mxCell>
+
+        <mxCell id="sep1" style="endArrow=none;dashed=1;html=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="200" y="530" as="sourcePoint" /><mxPoint x="1320" y="530" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="g2" value="[refuse, ou silence pendant un jour]" style="text;html=1;fontSize=11;fontStyle=2;align=left;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="210" y="534" width="320" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="m10" value="10 : delaiEcoule()" style="html=1;verticalAlign=bottom;endArrow=open;endFill=0;fontSize=11;strokeColor=#a855f7;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1390" y="570" as="sourcePoint" /><mxPoint x="455" y="570" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m11" value="11 : demarrer() sans les silencieux — ou annuler si &lt; 2 membres" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="455" y="600" as="sourcePoint" /><mxPoint x="640" y="600" as="targetPoint" /></mxGeometry>
+        </mxCell>
+
+        <!-- 3. Cotisation -->
+        <mxCell id="fr2" value="loop" style="shape=umlFrame;whiteSpace=wrap;html=1;fontSize=11;fontStyle=1;width=60;height=26;" vertex="1" parent="1">
+          <mxGeometry x="200" y="630" width="740" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="g3" value="[pour chaque membre, une fois par tour]" style="text;html=1;fontSize=11;fontStyle=2;align=left;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="265" y="632" width="320" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="m12" value="12 : cotiser(compteChoisi)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="275" y="675" as="sourcePoint" /><mxPoint x="455" y="675" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m13" value="13 : retrait(compte, mise)  {jeton du membre}" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="455" y="715" as="sourcePoint" /><mxPoint x="830" y="715" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m14" value="14 : reference := TXN-…" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="830" y="750" as="sourcePoint" /><mxPoint x="455" y="750" as="targetPoint" /></mxGeometry>
+        </mxCell>
+
+        <!-- 4. Clôture -->
+        <mxCell id="m15" value="15 : echeanceAtteinte()" style="html=1;verticalAlign=bottom;endArrow=open;endFill=0;fontSize=11;strokeColor=#a855f7;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="1390" y="795" as="sourcePoint" /><mxPoint x="455" y="795" as="targetPoint" /></mxGeometry>
+        </mxCell>
+
+        <mxCell id="fr3" value="opt" style="shape=umlFrame;whiteSpace=wrap;html=1;fontSize=11;fontStyle=1;width=60;height=26;" vertex="1" parent="1">
+          <mxGeometry x="380" y="815" width="880" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="g4" value="[membre n'ayant pas cotisé]" style="text;html=1;fontSize=11;fontStyle=2;align=left;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="445" y="817" width="320" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="m16" value="16 : debiterSysteme(pénalité = 8 % de la mise)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;strokeColor=#b91c1c;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="455" y="860" as="sourcePoint" /><mxPoint x="830" y="860" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m17" value="17 : produit(3 % — part agence)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;strokeColor=#b91c1c;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="455" y="900" as="sourcePoint" /><mxPoint x="1030" y="900" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m18" value="18 : crediterSysteme(5 % réparti entre les membres à jour)" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="455" y="945" as="sourcePoint" /><mxPoint x="830" y="945" as="targetPoint" /></mxGeometry>
+        </mxCell>
+
+        <mxCell id="m19" value="19 : crediterSysteme(cagnotte) au bénéficiaire du tour" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="455" y="1005" as="sourcePoint" /><mxPoint x="830" y="1005" as="targetPoint" /></mxGeometry>
+        </mxCell>
+        <mxCell id="m20" value="20 : tourActuel++ , nouvelle échéance — ou statut := terminee" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="455" y="1045" as="sourcePoint" /><mxPoint x="640" y="1045" as="targetPoint" /></mxGeometry>
+        </mxCell>
+
+        <mxCell id="n1" value="Le débit part avant l'enregistrement de la cotisation (13 puis écriture) : une cotisation&#10;inscrite sans que l'argent ait bougé donnerait au bénéficiaire une cagnotte qui n'existe pas.&#10;À l'inverse, la part de 5 % n'est répartie qu'après encaissement effectif de la pénalité —&#10;partager une somme non perçue reviendrait à créer de l'argent." style="shape=note;whiteSpace=wrap;html=1;size=14;fontSize=10;align=left;spacingLeft=6;fillColor=#fffbe6;strokeColor=#d19a00;" vertex="1" parent="1">
+          <mxGeometry x="50" y="1100" width="620" height="82" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+
+</mxfile>

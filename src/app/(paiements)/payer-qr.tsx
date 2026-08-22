@@ -13,6 +13,7 @@ import { useLangue } from '../../contexts/LangueContext';
 import ChampSaisie from '../../components/ChampSaisie';
 import BoutonPrincipal from '../../components/BoutonPrincipal';
 import { obtenirComptes, effectuerTransfertCompte } from '../../services/serviceComptes';
+import { rechercherMembreMoneyland } from '../../services/serviceMembresMoneyland';
 import { verifierPIN, pinDefini, stockerPIN, authentifierBiometrie } from '../../services/serviceSecurite';
 import { useAuth } from '../../contexts/AuthContext';
 import type { Compte } from '../../types';
@@ -81,14 +82,14 @@ export default function EcranPayerQR() {
     try {
       payload = JSON.parse(data);
     } catch {
-      Alert.alert('QR code invalide', "Ce code n'est pas reconnu par Moneyland.", [
+      Alert.alert('QR code invalide', "Ce code n'est pas reconnu par MyMOFI.", [
         { text: 'Réessayer', onPress: () => setScanBloque(false) },
       ]);
       return;
     }
 
     if (payload.app !== 'moneyland' || !payload.telephone) {
-      Alert.alert('QR code invalide', "Ce code n'est pas un code de paiement Moneyland.", [
+      Alert.alert('QR code invalide', "Ce code n'est pas un code de paiement MyMOFI.", [
         { text: 'Réessayer', onPress: () => setScanBloque(false) },
       ]);
       return;
@@ -177,8 +178,15 @@ export default function EcranPayerQR() {
     if (!destinataire) return;
     setChargement(true);
     try {
+      // Le QR ne porte que le téléphone du destinataire : son compte à
+      // créditer se résout ici, au moment de payer.
+      const trouve = await rechercherMembreMoneyland(destinataire.telephone);
+      if (trouve.statut !== 'trouve' || !trouve.membre?.compteActifId) {
+        throw new Error("Ce destinataire n'a pas de compte actif pour recevoir ce paiement.");
+      }
       const res = await effectuerTransfertCompte({
         compteId,
+        compteDestinationId: trouve.membre.compteActifId,
         destinataire: formaterTelephone(destinataire.telephone),
         montant: montantNum,
         frais: 0,

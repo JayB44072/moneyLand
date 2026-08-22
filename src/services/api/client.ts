@@ -1,11 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { File as FSFile, UploadTask, UploadType } from 'expo-file-system';
 
 /**
  * Client HTTP unique vers l'API Gateway de MyMOFI.
  *
  * Ne lève jamais : renvoie toujours un Resultat. L'application doit pouvoir
  * fonctionner quand le réseau est absent — c'est la règle de base dans les
- * zones où opère MoneyLand Finances.
+ * zones où opère MyMOFI.
  */
 
 const CLE_JETON = '@mymofi_jeton';
@@ -16,7 +17,7 @@ const CLE_URL = '@mymofi_url_gateway';
 // Port 8090 : celui que demarrer.py attribue à la passerelle. Le téléphone
 // n'est pas sur la machine de développement, d'où l'adresse IP du réseau local
 // plutôt que localhost.
-const URL_DEFAUT = 'http://10.5.49.152:8090';
+const URL_DEFAUT = 'http://10.5.49.109:8090';
 
 const TIMEOUT_MS = 15_000;
 
@@ -27,6 +28,16 @@ export type Resultat<T> =
 let jetonMemoire: string | null = null;
 let rafraichissementMemoire: string | null = null;
 let urlMemoire: string | null = null;
+
+/**
+ * Appelé quand la session est définitivement invalide (refresh rejeté par le serveur).
+ * Enregistré par AuthContext pour naviguer vers l'écran de connexion.
+ */
+let _surSessionInvalide: (() => void) | null = null;
+
+export function enregistrerCallbackSessionInvalide(cb: () => void): void {
+  _surSessionInvalide = cb;
+}
 
 /**
  * Rafraîchissement en cours, partagé par tous les appels.
@@ -83,6 +94,9 @@ async function rafraichirSession(): Promise<boolean> {
       });
       if (!reponse.ok) {
         await effacerJeton();
+        // Prévenir l'AuthContext : la session est morte côté serveur, il faut
+        // rediriger vers l'écran de connexion sans attendre une action de l'utilisateur.
+        _surSessionInvalide?.();
         return false;
       }
 
@@ -287,7 +301,7 @@ async function appelInterne<T>(
     if (charge === null) {
       return {
         succes: false,
-        erreur: 'Réponse inattendue du serveur. Vérifiez la connexion au réseau MoneyLand.',
+        erreur: 'Réponse inattendue du serveur. Vérifiez la connexion au réseau MyMOFI.',
         code: 'REPONSE_INVALIDE',
       };
     }
@@ -305,6 +319,65 @@ async function appelInterne<T>(
     };
   } finally {
     clearTimeout(minuteur);
+  }
+}
+
+/**
+ * Envoi natif d'un fichier local via expo-file-system.
+ *
+ * Remplace appelMultipart pour les téléversements : le fetch RN avec
+ * FormData {uri,name,type} est cassé sur React Native 0.77+ / Hermes.
+ * FileSystem.uploadAsync utilise le client HTTP natif de la plateforme.
+ */
+export async function appelFichierNatif<T>(
+  chemin: string,
+  uri: string,
+  champs: Record<string, string>,
+  peutRafraichir = true,
+): Promise<Resultat<T>> {
+  const jeton = await jetonCourant();
+  if (!jeton) {
+    return { succes: false, erreur: 'Vous devez vous reconnecter', code: 'SESSION_EXPIREE' };
+  }
+
+  const base = await urlGateway();
+  try {
+    const fichier = new FSFile(uri);
+    const tache = new UploadTask(fichier, `${base}${chemin}`, {
+      httpMethod: 'POST',
+      uploadType: UploadType.MULTIPART,
+      fieldName: 'fichier',
+      mimeType: 'image/jpeg',
+      headers: { Authorization: `Bearer ${jeton}` },
+      parameters: champs,
+    });
+    const res = await tache.uploadAsync();
+
+    let charge: any = null;
+    try { charge = res.body ? JSON.parse(res.body) : null; } catch { /* réponse non-JSON */ }
+
+    if (res.status === 401 && peutRafraichir) {
+      if (await rafraichirSession()) return appelFichierNatif<T>(chemin, uri, champs, false);
+      await effacerJeton();
+      return { succes: false, erreur: 'Session expirée', code: 'SESSION_EXPIREE' };
+    }
+
+    if (res.status < 200 || res.status >= 300) {
+      return {
+        succes: false,
+        erreur: charge?.message ?? `Erreur serveur (${res.status})`,
+        code: charge?.code ?? String(res.status),
+      };
+    }
+
+    return { succes: true, donnees: charge as T };
+  } catch {
+    return {
+      succes: false,
+      erreur: 'Envoi impossible. Vérifiez votre connexion.',
+      code: 'HORS_LIGNE',
+      horsLigne: true,
+    };
   }
 }
 

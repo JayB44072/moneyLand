@@ -1,0 +1,534 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Modèle de cas d'utilisation MyMOFI — XMI 2.1 (OMG UML 2.5.1) -->
+<!-- Import dans PowerAMC : Fichier > Importer > Fichier XMI... -->
+<xmi:XMI xmi:version="2.1"
+         xmlns:xmi="http://schema.omg.org/spec/XMI/2.1"
+         xmlns:uml="http://schema.omg.org/spec/UML/2.1">
+  <xmi:Documentation exporter="MyMOFI" exporterVersion="1.0"/>
+  <uml:Model xmi:id="model_mymofi" name="MyMOFI — Modèle de cas d'utilisation">
+    <!-- ===== Acteurs internes (avec généralisations) ===== -->
+    <packagedElement xmi:type="uml:Actor" xmi:id="act_utilisateur" name="Utilisateur" isAbstract="true"/>
+    <packagedElement xmi:type="uml:Actor" xmi:id="act_societaire" name="Sociétaire">
+      <generalization xmi:type="uml:Generalization" xmi:id="gen_act_societaire" general="act_utilisateur"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Actor" xmi:id="act_personnel" name="Personnel" isAbstract="true">
+      <generalization xmi:type="uml:Generalization" xmi:id="gen_act_personnel" general="act_utilisateur"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Actor" xmi:id="act_guichetiere" name="Guichetière">
+      <generalization xmi:type="uml:Generalization" xmi:id="gen_act_guichetiere" general="act_personnel"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Actor" xmi:id="act_caissiere" name="Caissière">
+      <generalization xmi:type="uml:Generalization" xmi:id="gen_act_caissiere" general="act_personnel"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Actor" xmi:id="act_collecte" name="Agent de collecte">
+      <generalization xmi:type="uml:Generalization" xmi:id="gen_act_collecte" general="act_personnel"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Actor" xmi:id="act_directeur" name="Directeur d'agence">
+      <generalization xmi:type="uml:Generalization" xmi:id="gen_act_directeur" general="act_personnel"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Actor" xmi:id="act_representant" name="Représentant du directeur">
+      <generalization xmi:type="uml:Generalization" xmi:id="gen_act_representant" general="act_directeur"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Actor" xmi:id="act_dg" name="Direction Générale">
+      <generalization xmi:type="uml:Generalization" xmi:id="gen_act_dg" general="act_directeur"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Actor" xmi:id="act_comite_ag" name="Comité de crédit d'agence">
+      <generalization xmi:type="uml:Generalization" xmi:id="gen_act_comite_ag" general="act_personnel"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Actor" xmi:id="act_comite_gen" name="Comité de crédit général">
+      <generalization xmi:type="uml:Generalization" xmi:id="gen_act_comite_gen" general="act_comite_ag"/>
+    </packagedElement>
+    <!-- ===== Acteurs externes (systèmes tiers) ===== -->
+    <packagedElement xmi:type="uml:Actor" xmi:id="ext_mtn" name="MTN Mobile Money"/>
+    <packagedElement xmi:type="uml:Actor" xmi:id="ext_orange" name="Orange Money"/>
+    <packagedElement xmi:type="uml:Actor" xmi:id="ext_sms" name="Passerelle SMS"/>
+    <packagedElement xmi:type="uml:Actor" xmi:id="ext_smtp" name="Service de messagerie (SMTP)"/>
+    <packagedElement xmi:type="uml:Actor" xmi:id="ext_push" name="Service de notifications push"/>
+    <packagedElement xmi:type="uml:Actor" xmi:id="ext_maps" name="Google Maps"/>
+    <packagedElement xmi:type="uml:Actor" xmi:id="ext_siege" name="Serveur du siège"/>
+    <packagedElement xmi:type="uml:Actor" xmi:id="ext_ia" name="Service IA"/>
+    <packagedElement xmi:type="uml:Actor" xmi:id="ext_horloge" name="Horloge"/>
+    <!-- ===== Cas d'utilisation (avec include et extend) ===== -->
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_connecter" name="Se connecter"/>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_inscrire" name="S'inscrire"/>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_personnel" name="Gérer le personnel">
+      <include xmi:type="uml:Include" xmi:id="inc_uc_personnel_0" addition="uc_connecter"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_ouvrir" name="Demander l'ouverture d'un compte">
+      <include xmi:type="uml:Include" xmi:id="inc_uc_ouvrir_0" addition="uc_connecter"/>
+      <include xmi:type="uml:Include" xmi:id="inc_uc_ouvrir_1" addition="uc_deposer_pieces"/>
+      <include xmi:type="uml:Include" xmi:id="inc_uc_ouvrir_2" addition="uc_localiser"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_deposer_pieces" name="Déposer les pièces justificatives"/>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_localiser" name="Relever la localisation GPS"/>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_verifier" name="Vérifier les pièces justificatives">
+      <include xmi:type="uml:Include" xmi:id="inc_uc_verifier_0" addition="uc_connecter"/>
+      <include xmi:type="uml:Include" xmi:id="inc_uc_verifier_1" addition="uc_authenticite"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_authenticite" name="Contrôler l'authenticité des documents"/>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_transmettre" name="Transmettre le dossier au directeur">
+      <extend xmi:type="uml:Extend" xmi:id="ext_uc_transmettre_0" extendedCase="uc_verifier">
+        <condition xmi:type="uml:Constraint" xmi:id="cond_uc_transmettre_0" name="toutes les pièces sont vérifiées">
+          <specification xmi:type="uml:LiteralString" xmi:id="spec_uc_transmettre_0" value="toutes les pièces sont vérifiées"/>
+        </condition>
+      </extend>
+    </packagedElement>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_valider_cpt" name="Valider l'ouverture du compte">
+      <include xmi:type="uml:Include" xmi:id="inc_uc_valider_cpt_0" addition="uc_connecter"/>
+      <include xmi:type="uml:Include" xmi:id="inc_uc_valider_cpt_1" addition="uc_notifier_soc"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_notifier_soc" name="Notifier le sociétaire"/>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_regler" name="Régler les frais d'adhésion">
+      <include xmi:type="uml:Include" xmi:id="inc_uc_regler_0" addition="uc_activer"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_activer" name="Activer le compte"/>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_consulter_cpt" name="Consulter ses comptes et son historique">
+      <include xmi:type="uml:Include" xmi:id="inc_uc_consulter_cpt_0" addition="uc_connecter"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_depot" name="Effectuer un dépôt">
+      <include xmi:type="uml:Include" xmi:id="inc_uc_depot_0" addition="uc_connecter"/>
+      <include xmi:type="uml:Include" xmi:id="inc_uc_depot_1" addition="uc_coffre_mvt"/>
+      <include xmi:type="uml:Include" xmi:id="inc_uc_depot_2" addition="uc_notifier_soc"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_retrait" name="Effectuer un retrait">
+      <include xmi:type="uml:Include" xmi:id="inc_uc_retrait_0" addition="uc_connecter"/>
+      <include xmi:type="uml:Include" xmi:id="inc_uc_retrait_1" addition="uc_controle_solde"/>
+      <include xmi:type="uml:Include" xmi:id="inc_uc_retrait_2" addition="uc_coffre_mvt"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_virement" name="Effectuer un virement">
+      <include xmi:type="uml:Include" xmi:id="inc_uc_virement_0" addition="uc_connecter"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_controle_solde" name="Contrôler le solde et le minimum en compte"/>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_coffre_mvt" name="Mouvementer le coffre de l'agence"/>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_valider_dg" name="Valider un retrait supérieur au seuil">
+      <extend xmi:type="uml:Extend" xmi:id="ext_uc_valider_dg_0" extendedCase="uc_retrait">
+        <condition xmi:type="uml:Constraint" xmi:id="cond_uc_valider_dg_0" name="montant &gt; seuil de validation DG">
+          <specification xmi:type="uml:LiteralString" xmi:id="spec_uc_valider_dg_0" value="montant &gt; seuil de validation DG"/>
+        </condition>
+      </extend>
+    </packagedElement>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_geler" name="Geler l'opération faute de liquidités">
+      <extend xmi:type="uml:Extend" xmi:id="ext_uc_geler_0" extendedCase="uc_retrait">
+        <condition xmi:type="uml:Constraint" xmi:id="cond_uc_geler_0" name="solde du coffre &lt; montant demandé">
+          <specification xmi:type="uml:LiteralString" xmi:id="spec_uc_geler_0" value="solde du coffre &lt; montant demandé"/>
+        </condition>
+      </extend>
+    </packagedElement>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_tenir_caisse" name="Tenir sa caisse">
+      <include xmi:type="uml:Include" xmi:id="inc_uc_tenir_caisse_0" addition="uc_connecter"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_collecte" name="Enregistrer une collecte journalière">
+      <include xmi:type="uml:Include" xmi:id="inc_uc_collecte_0" addition="uc_connecter"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_tresorerie" name="Consulter la trésorerie">
+      <include xmi:type="uml:Include" xmi:id="inc_uc_tresorerie_0" addition="uc_connecter"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_demander_appro" name="Demander un approvisionnement">
+      <extend xmi:type="uml:Extend" xmi:id="ext_uc_demander_appro_0" extendedCase="uc_retrait">
+        <condition xmi:type="uml:Constraint" xmi:id="cond_uc_demander_appro_0" name="coffre insuffisant">
+          <specification xmi:type="uml:LiteralString" xmi:id="spec_uc_demander_appro_0" value="coffre insuffisant"/>
+        </condition>
+      </extend>
+    </packagedElement>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_arbitrer" name="Arbitrer les fonds du réseau">
+      <include xmi:type="uml:Include" xmi:id="inc_uc_arbitrer_0" addition="uc_connecter"/>
+      <include xmi:type="uml:Include" xmi:id="inc_uc_arbitrer_1" addition="uc_reprendre"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_ajuster" name="Ajuster un coffre"/>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_reprendre" name="Reprendre les opérations gelées"/>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_credit" name="Demander un crédit">
+      <include xmi:type="uml:Include" xmi:id="inc_uc_credit_0" addition="uc_connecter"/>
+      <include xmi:type="uml:Include" xmi:id="inc_uc_credit_1" addition="uc_scoring"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_scoring" name="Évaluer la solvabilité du demandeur"/>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_instruire" name="Instruire le dossier en comité">
+      <include xmi:type="uml:Include" xmi:id="inc_uc_instruire_0" addition="uc_voter"/>
+      <include xmi:type="uml:Include" xmi:id="inc_uc_instruire_1" addition="uc_notifier_soc"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_voter" name="Voter en comité"/>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_comite_gen" name="Statuer en comité général">
+      <extend xmi:type="uml:Extend" xmi:id="ext_uc_comite_gen_0" extendedCase="uc_instruire">
+        <condition xmi:type="uml:Constraint" xmi:id="cond_uc_comite_gen_0" name="montant &gt; seuil du comité général">
+          <specification xmi:type="uml:LiteralString" xmi:id="spec_uc_comite_gen_0" value="montant &gt; seuil du comité général"/>
+        </condition>
+      </extend>
+    </packagedElement>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_decaisser" name="Décaisser le crédit"/>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_rembourser" name="Rembourser un crédit"/>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_epargne" name="Souscrire un plan d'épargne">
+      <include xmi:type="uml:Include" xmi:id="inc_uc_epargne_0" addition="uc_connecter"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_alimenter_ep" name="Alimenter son épargne"/>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_tontine" name="Créer une tontine">
+      <include xmi:type="uml:Include" xmi:id="inc_uc_tontine_0" addition="uc_connecter"/>
+      <include xmi:type="uml:Include" xmi:id="inc_uc_tontine_1" addition="uc_inviter"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_cotiser" name="Cotiser à un tour de tontine">
+      <include xmi:type="uml:Include" xmi:id="inc_uc_cotiser_0" addition="uc_choisir_compte"/>
+      <include xmi:type="uml:Include" xmi:id="inc_uc_cotiser_1" addition="uc_connecter"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_cagnotte" name="Verser la cagnotte au bénéficiaire">
+      <extend xmi:type="uml:Extend" xmi:id="ext_uc_cagnotte_0" extendedCase="uc_cotiser">
+        <condition xmi:type="uml:Constraint" xmi:id="cond_uc_cagnotte_0" name="tous les membres ont cotisé">
+          <specification xmi:type="uml:LiteralString" xmi:id="spec_uc_cagnotte_0" value="tous les membres ont cotisé"/>
+        </condition>
+      </extend>
+    </packagedElement>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_parts" name="Souscrire des parts sociales">
+      <include xmi:type="uml:Include" xmi:id="inc_uc_parts_0" addition="uc_connecter"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_fonds" name="Contribuer au fonds de solidarité"/>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_inviter" name="Inviter des membres à une tontine"/>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_clauses" name="Consulter les clauses de la tontine"/>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_repondre" name="Accepter ou refuser l'invitation">
+      <include xmi:type="uml:Include" xmi:id="inc_uc_repondre_0" addition="uc_clauses"/>
+      <include xmi:type="uml:Include" xmi:id="inc_uc_repondre_1" addition="uc_connecter"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_demarrer_tontine" name="Démarrer la tontine">
+      <extend xmi:type="uml:Extend" xmi:id="ext_uc_demarrer_tontine_0" extendedCase="uc_repondre">
+        <condition xmi:type="uml:Constraint" xmi:id="cond_uc_demarrer_tontine_0" name="tous les invités ont répondu, ou délai écoulé">
+          <specification xmi:type="uml:LiteralString" xmi:id="spec_uc_demarrer_tontine_0" value="tous les invités ont répondu, ou délai écoulé"/>
+        </condition>
+      </extend>
+    </packagedElement>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_choisir_compte" name="Choisir le compte à débiter"/>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_cloturer_tour" name="Clôturer le tour à l'échéance">
+      <include xmi:type="uml:Include" xmi:id="inc_uc_cloturer_tour_0" addition="uc_cagnotte"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_penalite" name="Prélever la pénalité de retard">
+      <extend xmi:type="uml:Extend" xmi:id="ext_uc_penalite_0" extendedCase="uc_cloturer_tour">
+        <condition xmi:type="uml:Constraint" xmi:id="cond_uc_penalite_0" name="cotisation absente à l'échéance">
+          <specification xmi:type="uml:LiteralString" xmi:id="spec_uc_penalite_0" value="cotisation absente à l'échéance"/>
+        </condition>
+      </extend>
+    </packagedElement>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_repartir_penalite" name="Répartir la pénalité">
+      <include xmi:type="uml:Include" xmi:id="inc_uc_repartir_penalite_0" addition="uc_produit_agence"/>
+      <extend xmi:type="uml:Extend" xmi:id="ext_uc_repartir_penalite_0" extendedCase="uc_penalite">
+        <condition xmi:type="uml:Constraint" xmi:id="cond_uc_repartir_penalite_0" name="pénalité effectivement encaissée">
+          <specification xmi:type="uml:LiteralString" xmi:id="spec_uc_repartir_penalite_0" value="pénalité effectivement encaissée"/>
+        </condition>
+      </extend>
+    </packagedElement>
+    <packagedElement xmi:type="uml:UseCase" xmi:id="uc_produit_agence" name="Verser un produit au coffre d'agence"/>
+    <!-- ===== Associations acteur / cas d'utilisation ===== -->
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_0">
+      <memberEnd xmi:idref="assoc_0_a"/>
+      <memberEnd xmi:idref="assoc_0_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_0_a" type="act_societaire" association="assoc_0"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_0_b" type="uc_inscrire" association="assoc_0"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_1">
+      <memberEnd xmi:idref="assoc_1_a"/>
+      <memberEnd xmi:idref="assoc_1_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_1_a" type="act_societaire" association="assoc_1"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_1_b" type="uc_ouvrir" association="assoc_1"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_2">
+      <memberEnd xmi:idref="assoc_2_a"/>
+      <memberEnd xmi:idref="assoc_2_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_2_a" type="act_societaire" association="assoc_2"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_2_b" type="uc_regler" association="assoc_2"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_3">
+      <memberEnd xmi:idref="assoc_3_a"/>
+      <memberEnd xmi:idref="assoc_3_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_3_a" type="act_societaire" association="assoc_3"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_3_b" type="uc_consulter_cpt" association="assoc_3"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_4">
+      <memberEnd xmi:idref="assoc_4_a"/>
+      <memberEnd xmi:idref="assoc_4_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_4_a" type="act_societaire" association="assoc_4"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_4_b" type="uc_depot" association="assoc_4"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_5">
+      <memberEnd xmi:idref="assoc_5_a"/>
+      <memberEnd xmi:idref="assoc_5_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_5_a" type="act_societaire" association="assoc_5"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_5_b" type="uc_retrait" association="assoc_5"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_6">
+      <memberEnd xmi:idref="assoc_6_a"/>
+      <memberEnd xmi:idref="assoc_6_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_6_a" type="act_societaire" association="assoc_6"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_6_b" type="uc_virement" association="assoc_6"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_7">
+      <memberEnd xmi:idref="assoc_7_a"/>
+      <memberEnd xmi:idref="assoc_7_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_7_a" type="act_societaire" association="assoc_7"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_7_b" type="uc_credit" association="assoc_7"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_8">
+      <memberEnd xmi:idref="assoc_8_a"/>
+      <memberEnd xmi:idref="assoc_8_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_8_a" type="act_societaire" association="assoc_8"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_8_b" type="uc_epargne" association="assoc_8"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_9">
+      <memberEnd xmi:idref="assoc_9_a"/>
+      <memberEnd xmi:idref="assoc_9_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_9_a" type="act_societaire" association="assoc_9"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_9_b" type="uc_tontine" association="assoc_9"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_10">
+      <memberEnd xmi:idref="assoc_10_a"/>
+      <memberEnd xmi:idref="assoc_10_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_10_a" type="act_societaire" association="assoc_10"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_10_b" type="uc_cotiser" association="assoc_10"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_11">
+      <memberEnd xmi:idref="assoc_11_a"/>
+      <memberEnd xmi:idref="assoc_11_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_11_a" type="act_societaire" association="assoc_11"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_11_b" type="uc_parts" association="assoc_11"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_12">
+      <memberEnd xmi:idref="assoc_12_a"/>
+      <memberEnd xmi:idref="assoc_12_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_12_a" type="act_societaire" association="assoc_12"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_12_b" type="uc_fonds" association="assoc_12"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_13">
+      <memberEnd xmi:idref="assoc_13_a"/>
+      <memberEnd xmi:idref="assoc_13_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_13_a" type="act_guichetiere" association="assoc_13"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_13_b" type="uc_verifier" association="assoc_13"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_14">
+      <memberEnd xmi:idref="assoc_14_a"/>
+      <memberEnd xmi:idref="assoc_14_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_14_a" type="act_guichetiere" association="assoc_14"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_14_b" type="uc_transmettre" association="assoc_14"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_15">
+      <memberEnd xmi:idref="assoc_15_a"/>
+      <memberEnd xmi:idref="assoc_15_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_15_a" type="act_guichetiere" association="assoc_15"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_15_b" type="uc_ouvrir" association="assoc_15"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_16">
+      <memberEnd xmi:idref="assoc_16_a"/>
+      <memberEnd xmi:idref="assoc_16_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_16_a" type="act_guichetiere" association="assoc_16"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_16_b" type="uc_epargne" association="assoc_16"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_17">
+      <memberEnd xmi:idref="assoc_17_a"/>
+      <memberEnd xmi:idref="assoc_17_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_17_a" type="act_caissiere" association="assoc_17"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_17_b" type="uc_depot" association="assoc_17"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_18">
+      <memberEnd xmi:idref="assoc_18_a"/>
+      <memberEnd xmi:idref="assoc_18_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_18_a" type="act_caissiere" association="assoc_18"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_18_b" type="uc_retrait" association="assoc_18"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_19">
+      <memberEnd xmi:idref="assoc_19_a"/>
+      <memberEnd xmi:idref="assoc_19_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_19_a" type="act_caissiere" association="assoc_19"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_19_b" type="uc_tenir_caisse" association="assoc_19"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_20">
+      <memberEnd xmi:idref="assoc_20_a"/>
+      <memberEnd xmi:idref="assoc_20_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_20_a" type="act_caissiere" association="assoc_20"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_20_b" type="uc_decaisser" association="assoc_20"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_21">
+      <memberEnd xmi:idref="assoc_21_a"/>
+      <memberEnd xmi:idref="assoc_21_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_21_a" type="act_caissiere" association="assoc_21"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_21_b" type="uc_rembourser" association="assoc_21"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_22">
+      <memberEnd xmi:idref="assoc_22_a"/>
+      <memberEnd xmi:idref="assoc_22_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_22_a" type="act_caissiere" association="assoc_22"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_22_b" type="uc_tresorerie" association="assoc_22"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_23">
+      <memberEnd xmi:idref="assoc_23_a"/>
+      <memberEnd xmi:idref="assoc_23_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_23_a" type="act_collecte" association="assoc_23"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_23_b" type="uc_collecte" association="assoc_23"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_24">
+      <memberEnd xmi:idref="assoc_24_a"/>
+      <memberEnd xmi:idref="assoc_24_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_24_a" type="act_directeur" association="assoc_24"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_24_b" type="uc_valider_cpt" association="assoc_24"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_25">
+      <memberEnd xmi:idref="assoc_25_a"/>
+      <memberEnd xmi:idref="assoc_25_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_25_a" type="act_directeur" association="assoc_25"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_25_b" type="uc_tresorerie" association="assoc_25"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_26">
+      <memberEnd xmi:idref="assoc_26_a"/>
+      <memberEnd xmi:idref="assoc_26_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_26_a" type="act_directeur" association="assoc_26"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_26_b" type="uc_demander_appro" association="assoc_26"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_27">
+      <memberEnd xmi:idref="assoc_27_a"/>
+      <memberEnd xmi:idref="assoc_27_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_27_a" type="act_directeur" association="assoc_27"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_27_b" type="uc_tenir_caisse" association="assoc_27"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_28">
+      <memberEnd xmi:idref="assoc_28_a"/>
+      <memberEnd xmi:idref="assoc_28_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_28_a" type="act_dg" association="assoc_28"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_28_b" type="uc_arbitrer" association="assoc_28"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_29">
+      <memberEnd xmi:idref="assoc_29_a"/>
+      <memberEnd xmi:idref="assoc_29_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_29_a" type="act_dg" association="assoc_29"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_29_b" type="uc_ajuster" association="assoc_29"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_30">
+      <memberEnd xmi:idref="assoc_30_a"/>
+      <memberEnd xmi:idref="assoc_30_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_30_a" type="act_dg" association="assoc_30"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_30_b" type="uc_valider_dg" association="assoc_30"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_31">
+      <memberEnd xmi:idref="assoc_31_a"/>
+      <memberEnd xmi:idref="assoc_31_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_31_a" type="act_dg" association="assoc_31"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_31_b" type="uc_personnel" association="assoc_31"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_32">
+      <memberEnd xmi:idref="assoc_32_a"/>
+      <memberEnd xmi:idref="assoc_32_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_32_a" type="act_comite_ag" association="assoc_32"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_32_b" type="uc_instruire" association="assoc_32"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_33">
+      <memberEnd xmi:idref="assoc_33_a"/>
+      <memberEnd xmi:idref="assoc_33_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_33_a" type="act_comite_ag" association="assoc_33"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_33_b" type="uc_voter" association="assoc_33"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_34">
+      <memberEnd xmi:idref="assoc_34_a"/>
+      <memberEnd xmi:idref="assoc_34_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_34_a" type="act_comite_gen" association="assoc_34"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_34_b" type="uc_comite_gen" association="assoc_34"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_35">
+      <memberEnd xmi:idref="assoc_35_a"/>
+      <memberEnd xmi:idref="assoc_35_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_35_a" type="ext_mtn" association="assoc_35"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_35_b" type="uc_depot" association="assoc_35"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_36">
+      <memberEnd xmi:idref="assoc_36_a"/>
+      <memberEnd xmi:idref="assoc_36_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_36_a" type="ext_mtn" association="assoc_36"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_36_b" type="uc_regler" association="assoc_36"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_37">
+      <memberEnd xmi:idref="assoc_37_a"/>
+      <memberEnd xmi:idref="assoc_37_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_37_a" type="ext_orange" association="assoc_37"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_37_b" type="uc_retrait" association="assoc_37"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_38">
+      <memberEnd xmi:idref="assoc_38_a"/>
+      <memberEnd xmi:idref="assoc_38_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_38_a" type="ext_orange" association="assoc_38"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_38_b" type="uc_alimenter_ep" association="assoc_38"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_39">
+      <memberEnd xmi:idref="assoc_39_a"/>
+      <memberEnd xmi:idref="assoc_39_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_39_a" type="ext_sms" association="assoc_39"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_39_b" type="uc_notifier_soc" association="assoc_39"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_40">
+      <memberEnd xmi:idref="assoc_40_a"/>
+      <memberEnd xmi:idref="assoc_40_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_40_a" type="ext_smtp" association="assoc_40"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_40_b" type="uc_inscrire" association="assoc_40"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_41">
+      <memberEnd xmi:idref="assoc_41_a"/>
+      <memberEnd xmi:idref="assoc_41_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_41_a" type="ext_push" association="assoc_41"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_41_b" type="uc_notifier_soc" association="assoc_41"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_42">
+      <memberEnd xmi:idref="assoc_42_a"/>
+      <memberEnd xmi:idref="assoc_42_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_42_a" type="ext_maps" association="assoc_42"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_42_b" type="uc_localiser" association="assoc_42"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_43">
+      <memberEnd xmi:idref="assoc_43_a"/>
+      <memberEnd xmi:idref="assoc_43_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_43_a" type="ext_siege" association="assoc_43"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_43_b" type="uc_arbitrer" association="assoc_43"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_44">
+      <memberEnd xmi:idref="assoc_44_a"/>
+      <memberEnd xmi:idref="assoc_44_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_44_a" type="ext_ia" association="assoc_44"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_44_b" type="uc_authenticite" association="assoc_44"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_45">
+      <memberEnd xmi:idref="assoc_45_a"/>
+      <memberEnd xmi:idref="assoc_45_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_45_a" type="ext_ia" association="assoc_45"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_45_b" type="uc_scoring" association="assoc_45"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_46">
+      <memberEnd xmi:idref="assoc_46_a"/>
+      <memberEnd xmi:idref="assoc_46_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_46_a" type="act_societaire" association="assoc_46"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_46_b" type="uc_inviter" association="assoc_46"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_47">
+      <memberEnd xmi:idref="assoc_47_a"/>
+      <memberEnd xmi:idref="assoc_47_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_47_a" type="act_societaire" association="assoc_47"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_47_b" type="uc_clauses" association="assoc_47"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_48">
+      <memberEnd xmi:idref="assoc_48_a"/>
+      <memberEnd xmi:idref="assoc_48_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_48_a" type="act_societaire" association="assoc_48"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_48_b" type="uc_repondre" association="assoc_48"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_49">
+      <memberEnd xmi:idref="assoc_49_a"/>
+      <memberEnd xmi:idref="assoc_49_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_49_a" type="act_societaire" association="assoc_49"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_49_b" type="uc_choisir_compte" association="assoc_49"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_50">
+      <memberEnd xmi:idref="assoc_50_a"/>
+      <memberEnd xmi:idref="assoc_50_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_50_a" type="ext_horloge" association="assoc_50"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_50_b" type="uc_demarrer_tontine" association="assoc_50"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_51">
+      <memberEnd xmi:idref="assoc_51_a"/>
+      <memberEnd xmi:idref="assoc_51_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_51_a" type="ext_horloge" association="assoc_51"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_51_b" type="uc_cloturer_tour" association="assoc_51"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="assoc_52">
+      <memberEnd xmi:idref="assoc_52_a"/>
+      <memberEnd xmi:idref="assoc_52_b"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_52_a" type="ext_push" association="assoc_52"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="assoc_52_b" type="uc_inviter" association="assoc_52"/>
+    </packagedElement>
+  </uml:Model>
+</xmi:XMI>

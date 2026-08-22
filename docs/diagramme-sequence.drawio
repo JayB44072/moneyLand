@@ -1,0 +1,245 @@
+<mxfile host="app.diagrams.net" agent="MoneyLand-doc" version="24.0.0">
+  <diagram name="Sequence - Ouverture de compte" id="seq1">
+    <mxGraphModel dx="2000" dy="1800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1750" pageHeight="1700" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="c3" value="Sociétaire" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
+      <mxGeometry x="25" y="40" width="30" height="60" as="geometry"/>
+    </mxCell><mxCell id="c4" style="endArrow=none;dashed=1;html=1;strokeColor=#666666;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="40" y="100" as="sourcePoint"/>
+        <mxPoint x="40" y="1650" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell><mxCell id="c5" value=":AppMobile" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;fontStyle=4;" vertex="1" parent="1">
+      <mxGeometry x="135.0" y="40" width="170" height="40" as="geometry"/>
+    </mxCell><mxCell id="c6" style="endArrow=none;dashed=1;html=1;strokeColor=#666666;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="220" y="80" as="sourcePoint"/>
+        <mxPoint x="220" y="1650" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell><mxCell id="c7" value=":Gateway" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;fontStyle=4;" vertex="1" parent="1">
+      <mxGeometry x="345.0" y="40" width="170" height="40" as="geometry"/>
+    </mxCell><mxCell id="c8" style="endArrow=none;dashed=1;html=1;strokeColor=#666666;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="430" y="80" as="sourcePoint"/>
+        <mxPoint x="430" y="1650" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell><mxCell id="c9" value=":ServiceComptes" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;fontStyle=4;" vertex="1" parent="1">
+      <mxGeometry x="575.0" y="40" width="170" height="40" as="geometry"/>
+    </mxCell><mxCell id="c10" style="endArrow=none;dashed=1;html=1;strokeColor=#666666;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="660" y="80" as="sourcePoint"/>
+        <mxPoint x="660" y="1650" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell><mxCell id="c11" value=":ServiceIA" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;fontStyle=4;" vertex="1" parent="1">
+      <mxGeometry x="815.0" y="40" width="170" height="40" as="geometry"/>
+    </mxCell><mxCell id="c12" style="endArrow=none;dashed=1;html=1;strokeColor=#666666;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="900" y="80" as="sourcePoint"/>
+        <mxPoint x="900" y="1650" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell><mxCell id="c13" value=":ServiceNotification" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;fontStyle=4;" vertex="1" parent="1">
+      <mxGeometry x="1035.0" y="40" width="170" height="40" as="geometry"/>
+    </mxCell><mxCell id="c14" style="endArrow=none;dashed=1;html=1;strokeColor=#666666;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="1120" y="80" as="sourcePoint"/>
+        <mxPoint x="1120" y="1650" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell><mxCell id="c15" value=":AppDesktop&lt;br&gt;(Guichetière)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;fontStyle=4;" vertex="1" parent="1">
+      <mxGeometry x="1275.0" y="40" width="170" height="40" as="geometry"/>
+    </mxCell><mxCell id="c16" style="endArrow=none;dashed=1;html=1;strokeColor=#666666;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="1360" y="80" as="sourcePoint"/>
+        <mxPoint x="1360" y="1650" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell><mxCell id="c17" value=":AppDesktop&lt;br&gt;(Chef d'agence)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;fontStyle=4;" vertex="1" parent="1">
+      <mxGeometry x="1515.0" y="40" width="170" height="40" as="geometry"/>
+    </mxCell><mxCell id="c18" style="endArrow=none;dashed=1;html=1;strokeColor=#666666;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="1600" y="80" as="sourcePoint"/>
+        <mxPoint x="1600" y="1650" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell><mxCell id="c19" value="1: saisir dossier d'ouverture" style="html=1;fontSize=10;fontColor=#003366;strokeColor=#003366;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="40" y="130" as="sourcePoint"/>
+        <mxPoint x="220" y="130" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell><mxCell id="c20" value="2: POST /comptes/ouverture" style="html=1;fontSize=10;fontColor=#003366;strokeColor=#003366;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="220" y="170" as="sourcePoint"/>
+        <mxPoint x="430" y="170" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell><mxCell id="c21" value="3: ouvrirCompte(dossier)" style="html=1;fontSize=10;fontColor=#003366;strokeColor=#003366;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="430" y="200" as="sourcePoint"/>
+        <mxPoint x="660" y="200" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell><mxCell id="c22" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
+      <mxGeometry x="655.0" y="230" width="10" height="40" as="geometry"/>
+    </mxCell><mxCell id="c23" value="4: INSERT compte (statut=en_attente) + pièces KYC pré-inscrites" style="html=1;fontSize=10;fontColor=#003366;strokeColor=#003366;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;rounded=1;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="660" y="240" as="sourcePoint"/>
+        <mxPoint x="660" y="270" as="targetPoint"/>
+        <Array as="points"><mxPoint x="750" y="240"/><mxPoint x="750" y="270"/></Array>
+      </mxGeometry>
+    </mxCell><mxCell id="c24" value="5: notifier(guichetière, chef, DG)" style="html=1;fontSize=10;fontColor=#003366;strokeColor=#003366;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="660" y="280" as="sourcePoint"/>
+        <mxPoint x="1120" y="280" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell><mxCell id="c25" value="5.1: notification « dossier à vérifier »" style="html=1;fontSize=10;fontColor=#003366;strokeColor=#003366;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;dashed=1;endArrow=open;endFill=0;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="1120" y="310" as="sourcePoint"/>
+        <mxPoint x="1360" y="310" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell><mxCell id="c26" value="6: 201 Créé (compte, montant à payer)" style="html=1;fontSize=10;fontColor=#003366;strokeColor=#003366;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;dashed=1;endArrow=open;endFill=0;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="660" y="340" as="sourcePoint"/>
+        <mxPoint x="430" y="340" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell><mxCell id="c27" value="7: 201 Créé" style="html=1;fontSize=10;fontColor=#003366;strokeColor=#003366;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;dashed=1;endArrow=open;endFill=0;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="430" y="370" as="sourcePoint"/>
+        <mxPoint x="220" y="370" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell><mxCell id="c28" value="Le sociétaire dépose ses pièces KYC (CNI recto/verso, selfie, photo 4x4) — même flux, répété pour chaque pièce." style="shape=note;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;size=14;fontSize=10;align=left;" vertex="1" parent="1">
+      <mxGeometry x="210" y="410" width="460" height="46" as="geometry"/>
+    </mxCell><mxCell id="c29" value="8: téléverser pièce (CNI, selfie…)" style="html=1;fontSize=10;fontColor=#003366;strokeColor=#003366;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="40" y="470" as="sourcePoint"/>
+        <mxPoint x="220" y="470" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell><mxCell id="c30" value="9: POST /comptes/documents/televersement" style="html=1;fontSize=10;fontColor=#003366;strokeColor=#003366;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="220" y="500" as="sourcePoint"/>
+        <mxPoint x="430" y="500" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell><mxCell id="c31" value="10: televerserDocument(fichier)" style="html=1;fontSize=10;fontColor=#003366;strokeColor=#003366;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="430" y="530" as="sourcePoint"/>
+        <mxPoint x="660" y="530" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell><mxCell id="c32" value="11: comparerVisages(selfie, cni)" style="html=1;fontSize=10;fontColor=#003366;strokeColor=#003366;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="660" y="560" as="sourcePoint"/>
+        <mxPoint x="900" y="560" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell><mxCell id="c33" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
+      <mxGeometry x="895.0" y="570" width="10" height="40" as="geometry"/>
+    </mxCell><mxCell id="c34" value="12: score de similarité" style="html=1;fontSize=10;fontColor=#003366;strokeColor=#003366;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;dashed=1;endArrow=open;endFill=0;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="900" y="590" as="sourcePoint"/>
+        <mxPoint x="660" y="590" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell><mxCell id="c35" value="13: alerter chef si score &lt; seuil (0.80)" style="html=1;fontSize=10;fontColor=#003366;strokeColor=#003366;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="660" y="620" as="sourcePoint"/>
+        <mxPoint x="1120" y="620" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell><mxCell id="c36" value="loop  [pour chaque pièce KYC déposée]" style="shape=umlFrame;whiteSpace=wrap;html=1;width=140;height=30;fontSize=10;align=left;verticalAlign=top;fillColor=none;" vertex="1" parent="1">
+      <mxGeometry x="10" y="660" width="1790" height="80" as="geometry"/>
+    </mxCell><mxCell id="c37" value="14: validerDocument(pièce, valide=true)" style="html=1;fontSize=10;fontColor=#003366;strokeColor=#003366;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="1360" y="700" as="sourcePoint"/>
+        <mxPoint x="430" y="700" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell><mxCell id="c38" value="15: PATCH /comptes/documents/{id}" style="html=1;fontSize=10;fontColor=#003366;strokeColor=#003366;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="430" y="730" as="sourcePoint"/>
+        <mxPoint x="660" y="730" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell><mxCell id="c39" value="16: transmettreDossier()  [toutes pièces validées]" style="html=1;fontSize=10;fontColor=#003366;strokeColor=#003366;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="1360" y="770" as="sourcePoint"/>
+        <mxPoint x="430" y="770" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell><mxCell id="c40" value="17: POST /comptes/{id}/transmission" style="html=1;fontSize=10;fontColor=#003366;strokeColor=#003366;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="430" y="800" as="sourcePoint"/>
+        <mxPoint x="660" y="800" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell><mxCell id="c41" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
+      <mxGeometry x="655.0" y="830" width="10" height="30" as="geometry"/>
+    </mxCell><mxCell id="c42" value="18: UPDATE statut=transmis_chef" style="html=1;fontSize=10;fontColor=#003366;strokeColor=#003366;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;rounded=1;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="660" y="835" as="sourcePoint"/>
+        <mxPoint x="660" y="865" as="targetPoint"/>
+        <Array as="points"><mxPoint x="750" y="835"/><mxPoint x="750" y="865"/></Array>
+      </mxGeometry>
+    </mxCell><mxCell id="c43" value="19: notifier(chef d'agence)" style="html=1;fontSize=10;fontColor=#003366;strokeColor=#003366;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="660" y="875" as="sourcePoint"/>
+        <mxPoint x="1120" y="875" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell><mxCell id="c44" value="19.1: notification « dossier à valider »" style="html=1;fontSize=10;fontColor=#003366;strokeColor=#003366;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;dashed=1;endArrow=open;endFill=0;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="1120" y="905" as="sourcePoint"/>
+        <mxPoint x="1600" y="905" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell><mxCell id="c45" value="20: validerCompte(décision=approuver)" style="html=1;fontSize=10;fontColor=#003366;strokeColor=#003366;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="1600" y="945" as="sourcePoint"/>
+        <mxPoint x="430" y="945" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell><mxCell id="c46" value="21: POST /comptes/{id}/validation" style="html=1;fontSize=10;fontColor=#003366;strokeColor=#003366;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="430" y="975" as="sourcePoint"/>
+        <mxPoint x="660" y="975" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell><mxCell id="c47" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
+      <mxGeometry x="655.0" y="1005" width="10" height="40" as="geometry"/>
+    </mxCell><mxCell id="c48" value="22: UPDATE statut=en_attente_paiement, échéance=+48h" style="html=1;fontSize=10;fontColor=#003366;strokeColor=#003366;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;rounded=1;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="660" y="1015" as="sourcePoint"/>
+        <mxPoint x="660" y="1045" as="targetPoint"/>
+        <Array as="points"><mxPoint x="750" y="1015"/><mxPoint x="750" y="1045"/></Array>
+      </mxGeometry>
+    </mxCell><mxCell id="c49" value="23: notifier(sociétaire : montant, échéance)" style="html=1;fontSize=10;fontColor=#003366;strokeColor=#003366;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="660" y="1055" as="sourcePoint"/>
+        <mxPoint x="1120" y="1055" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell><mxCell id="c50" value="23.1: notification « réglez 8 900 FCFA avant… »" style="html=1;fontSize=10;fontColor=#003366;strokeColor=#003366;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;dashed=1;endArrow=open;endFill=0;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="1120" y="1085" as="sourcePoint"/>
+        <mxPoint x="220" y="1085" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell><mxCell id="c51" value="24: régler via Mobile Money (USSD)" style="html=1;fontSize=10;fontColor=#003366;strokeColor=#003366;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="40" y="1125" as="sourcePoint"/>
+        <mxPoint x="220" y="1125" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell><mxCell id="c52" value="25: POST /comptes/{id}/paiement(référence)" style="html=1;fontSize=10;fontColor=#003366;strokeColor=#003366;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="220" y="1155" as="sourcePoint"/>
+        <mxPoint x="430" y="1155" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell><mxCell id="c53" value="26: enregistrerPaiement(référence)" style="html=1;fontSize=10;fontColor=#003366;strokeColor=#003366;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="430" y="1185" as="sourcePoint"/>
+        <mxPoint x="660" y="1185" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell><mxCell id="c54" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
+      <mxGeometry x="655.0" y="1215" width="10" height="40" as="geometry"/>
+    </mxCell><mxCell id="c55" value="27: UPDATE statut=actif, solde crédité" style="html=1;fontSize=10;fontColor=#003366;strokeColor=#003366;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;rounded=1;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="660" y="1225" as="sourcePoint"/>
+        <mxPoint x="660" y="1255" as="targetPoint"/>
+        <Array as="points"><mxPoint x="750" y="1225"/><mxPoint x="750" y="1255"/></Array>
+      </mxGeometry>
+    </mxCell><mxCell id="c56" value="28: notifier(sociétaire « compte activé », DG)" style="html=1;fontSize=10;fontColor=#003366;strokeColor=#003366;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="660" y="1265" as="sourcePoint"/>
+        <mxPoint x="1120" y="1265" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell><mxCell id="c57" value="28.1: notification « compte actif »" style="html=1;fontSize=10;fontColor=#003366;strokeColor=#003366;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;dashed=1;endArrow=open;endFill=0;" edge="1" parent="1">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="1120" y="1295" as="sourcePoint"/>
+        <mxPoint x="220" y="1295" as="targetPoint"/>
+      </mxGeometry>
+    </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

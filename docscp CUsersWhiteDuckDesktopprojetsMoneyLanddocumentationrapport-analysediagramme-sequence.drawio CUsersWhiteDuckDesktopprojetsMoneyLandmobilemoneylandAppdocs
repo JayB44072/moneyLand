@@ -1,0 +1,49 @@
+<mxfile host="app.diagrams.net" agent="MoneyLand-doc" version="24.0.0">
+  <diagram name="Communication - Ouverture de compte" id="comm1">
+    <mxGraphModel dx="2100" dy="1200" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2100" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="c3" value=":AppMobile (Sociétaire)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;fontStyle=4;" vertex="1" parent="1">
+      <mxGeometry x="40" y="40" width="200" height="50" as="geometry"/>
+    </mxCell><mxCell id="c4" value=":AppDesktop (Guichetière)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;fontStyle=4;" vertex="1" parent="1">
+      <mxGeometry x="40" y="480" width="200" height="50" as="geometry"/>
+    </mxCell><mxCell id="c5" value=":AppDesktop (Chef d'agence)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;fontStyle=4;" vertex="1" parent="1">
+      <mxGeometry x="40" y="920" width="200" height="50" as="geometry"/>
+    </mxCell><mxCell id="c6" value=":Gateway (API Gateway)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;fontStyle=4;" vertex="1" parent="1">
+      <mxGeometry x="560" y="480" width="200" height="50" as="geometry"/>
+    </mxCell><mxCell id="c7" value=":ServiceComptes (Go)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;fontStyle=4;" vertex="1" parent="1">
+      <mxGeometry x="1180" y="480" width="200" height="50" as="geometry"/>
+    </mxCell><mxCell id="c8" value=":ServiceIA (Python / FastAPI)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;fontStyle=4;" vertex="1" parent="1">
+      <mxGeometry x="1180" y="60" width="200" height="50" as="geometry"/>
+    </mxCell><mxCell id="c9" value=":ServiceNotification" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;fontStyle=4;" vertex="1" parent="1">
+      <mxGeometry x="1780" y="480" width="200" height="50" as="geometry"/>
+    </mxCell><mxCell id="c10" value=":BDD PostgreSQL — schéma comptes" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;fontStyle=4;" vertex="1" parent="1">
+      <mxGeometry x="1180" y="920" width="200" height="50" as="geometry"/>
+    </mxCell><mxCell id="c11" value="1: ouvrirCompte(dossier)&lt;br&gt;2: televerserDocument(pièce)&lt;br&gt;6: enregistrerPaiement(référence Mobile Money)" style="endArrow=block;html=1;fontSize=10;align=left;verticalAlign=middle;whiteSpace=wrap;labelBackgroundColor=#FFFFFF;fontColor=#003366;strokeColor=#003366;exitX=1;exitY=0.7;exitDx=0;exitDy=0;entryX=0;entryY=0.3;entryDx=0;entryDy=0;" edge="1" parent="1" source="c3" target="c6">
+      <mxGeometry relative="1" as="geometry"><mxPoint x="0" y="0" as="offset"/></mxGeometry>
+    </mxCell><mxCell id="c12" value="3: validerDocument(pièce, valide=true)&lt;br&gt;4: transmettreDossier()" style="endArrow=block;html=1;fontSize=10;align=left;verticalAlign=middle;whiteSpace=wrap;labelBackgroundColor=#FFFFFF;fontColor=#003366;strokeColor=#003366;exitX=1;exitY=0.4;exitDx=0;exitDy=0;entryX=0;entryY=0.6;entryDx=0;entryDy=0;" edge="1" parent="1" source="c4" target="c6">
+      <mxGeometry relative="1" as="geometry"><mxPoint x="0" y="0" as="offset"/></mxGeometry>
+    </mxCell><mxCell id="c13" value="5: validerCompte(décision=approuver)" style="endArrow=block;html=1;fontSize=10;align=left;verticalAlign=middle;whiteSpace=wrap;labelBackgroundColor=#FFFFFF;fontColor=#003366;strokeColor=#003366;exitX=1;exitY=0.3;exitDx=0;exitDy=0;entryX=0;entryY=0.9;entryDx=0;entryDy=0;" edge="1" parent="1" source="c5" target="c6">
+      <mxGeometry relative="1" as="geometry"><mxPoint x="0" y="0" as="offset"/></mxGeometry>
+    </mxCell><mxCell id="c14" value="1.1: POST /comptes/ouverture&lt;br&gt;2.1: POST /comptes/documents/televersement&lt;br&gt;3.1: PATCH /comptes/documents/{id}&lt;br&gt;4.1: POST /comptes/{id}/transmission&lt;br&gt;5.1: POST /comptes/{id}/validation&lt;br&gt;6.1: POST /comptes/{id}/paiement" style="endArrow=block;html=1;fontSize=10;align=left;verticalAlign=middle;whiteSpace=wrap;labelBackgroundColor=#FFFFFF;fontColor=#003366;strokeColor=#003366;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="c6" target="c7">
+      <mxGeometry relative="1" as="geometry"><mxPoint x="0" y="0" as="offset"/></mxGeometry>
+    </mxCell><mxCell id="c15" value="1.1.1: INSERT compte + pièces KYC&lt;br&gt;4.2: UPDATE statut=transmis_chef&lt;br&gt;5.2: UPDATE statut=en_attente_paiement&lt;br&gt;6.2: UPDATE statut=actif, solde crédité" style="endArrow=block;html=1;fontSize=10;align=left;verticalAlign=middle;whiteSpace=wrap;labelBackgroundColor=#FFFFFF;fontColor=#003366;strokeColor=#003366;exitX=0.35;exitY=1;exitDx=0;exitDy=0;entryX=0.35;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="c7" target="c10">
+      <mxGeometry relative="1" as="geometry"><mxPoint x="0" y="0" as="offset"/></mxGeometry>
+    </mxCell><mxCell id="c16" value="2.2: comparerVisages(selfie, cni)" style="endArrow=block;html=1;fontSize=10;align=left;verticalAlign=middle;whiteSpace=wrap;labelBackgroundColor=#FFFFFF;fontColor=#003366;strokeColor=#003366;exitX=0.9;exitY=0.1;exitDx=0;exitDy=0;entryX=0;entryY=0.8;entryDx=0;entryDy=0;" edge="1" parent="1" source="c7" target="c8">
+      <mxGeometry relative="1" as="geometry"><mxPoint x="0" y="0" as="offset"/></mxGeometry>
+    </mxCell><mxCell id="c17" value="2.3: score de similarité" style="endArrow=block;html=1;fontSize=10;align=left;verticalAlign=middle;whiteSpace=wrap;labelBackgroundColor=#FFFFFF;fontColor=#003366;strokeColor=#003366;exitX=0.1;exitY=1;exitDx=0;exitDy=0;entryX=0.9;entryY=0.1;entryDx=0;entryDy=0;dashed=1;" edge="1" parent="1" source="c8" target="c7">
+      <mxGeometry relative="1" as="geometry"><mxPoint x="0" y="0" as="offset"/></mxGeometry>
+    </mxCell><mxCell id="c18" value="1.2: notifier(guichetière, chef, DG)&lt;br&gt;2.4: alerter chef si score &lt; seuil&lt;br&gt;4.3: notifier(chef d'agence)&lt;br&gt;5.3: notifier(sociétaire : montant, échéance)&lt;br&gt;6.3: notifier(sociétaire « compte activé », DG)" style="endArrow=block;html=1;fontSize=10;align=left;verticalAlign=middle;whiteSpace=wrap;labelBackgroundColor=#FFFFFF;fontColor=#003366;strokeColor=#003366;exitX=1;exitY=0.4;exitDx=0;exitDy=0;entryX=0;entryY=0.6;entryDx=0;entryDy=0;" edge="1" parent="1" source="c7" target="c9">
+      <mxGeometry relative="1" as="geometry"><mxPoint x="0" y="0" as="offset"/></mxGeometry>
+    </mxCell><mxCell id="c19" value="1.2.1: notification « dossier à vérifier »" style="endArrow=block;html=1;fontSize=10;align=left;verticalAlign=middle;whiteSpace=wrap;labelBackgroundColor=#FFFFFF;fontColor=#003366;strokeColor=#003366;exitX=0;exitY=0.2;exitDx=0;exitDy=0;entryX=1;entryY=0.1;entryDx=0;entryDy=0;dashed=1;" edge="1" parent="1" source="c9" target="c4">
+      <mxGeometry relative="1" as="geometry"><mxPoint x="0" y="0" as="offset"/></mxGeometry>
+    </mxCell><mxCell id="c20" value="4.3.1: notification « dossier à valider »" style="endArrow=block;html=1;fontSize=10;align=left;verticalAlign=middle;whiteSpace=wrap;labelBackgroundColor=#FFFFFF;fontColor=#003366;strokeColor=#003366;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;dashed=1;" edge="1" parent="1" source="c9" target="c5">
+      <mxGeometry relative="1" as="geometry"><mxPoint x="0" y="0" as="offset"/></mxGeometry>
+    </mxCell><mxCell id="c21" value="5.3.1: notification « réglez 8 900 FCFA avant… »&lt;br&gt;6.3.1: notification « compte actif »" style="endArrow=block;html=1;fontSize=10;align=left;verticalAlign=middle;whiteSpace=wrap;labelBackgroundColor=#FFFFFF;fontColor=#003366;strokeColor=#003366;exitX=0.2;exitY=0;exitDx=0;exitDy=0;entryX=1;entryY=0.9;entryDx=0;entryDy=0;dashed=1;" edge="1" parent="1" source="c9" target="c3">
+      <mxGeometry relative="1" as="geometry"><mxPoint x="0" y="0" as="offset"/></mxGeometry>
+    </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

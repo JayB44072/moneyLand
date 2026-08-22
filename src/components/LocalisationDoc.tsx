@@ -96,7 +96,7 @@ export default function LocalisationDoc({ onValidate }: Props) {
     try {
       const r = await fetch(
         `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json&addressdetails=1`,
-        { headers: { 'User-Agent': 'MoneylandFinances/1.0 (contact@moneyland.cm)', 'Accept-Language': 'fr' } }
+        { headers: { 'User-Agent': 'MyMOFI/1.0 (contact@moneyland.cm)', 'Accept-Language': 'fr' } }
       );
       if (r.ok) {
         const d: NominatimResult = await r.json();
@@ -136,7 +136,7 @@ export default function LocalisationDoc({ onValidate }: Props) {
       try {
         const r = await fetch(
           `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(texte)}&format=json&limit=5&addressdetails=1`,
-          { headers: { 'User-Agent': 'MoneylandFinances/1.0 (contact@moneyland.cm)', 'Accept-Language': 'fr' } }
+          { headers: { 'User-Agent': 'MyMOFI/1.0 (contact@moneyland.cm)', 'Accept-Language': 'fr' } }
         );
         if (!r.ok) return;
         const data = await r.json();

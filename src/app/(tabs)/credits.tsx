@@ -10,6 +10,7 @@ import { DegradeVert } from '../../constants/couleurs';
 import { useTheme, PaletteTheme } from '../../contexts/ThemeContext';
 import { useLangue } from '../../contexts/LangueContext';
 import BadgeStatut from '../../components/BadgeStatut';
+import ActionsEnTete from '../../components/ActionsEnTete';
 import { formatMonnaie } from '../../utils/formatMonnaie';
 import {
   obtenirCredits, traiterCreditsEnAttente, totalDu,
@@ -70,9 +71,7 @@ export default function EcranCredits() {
       {/* Header */}
       <View style={s.header}>
         <Text style={s.headerTitre}>{t('credits.titre')}</Text>
-        <TouchableOpacity hitSlop={10} onPress={() => router.push('/notifications')}>
-          <Ionicons name="notifications-outline" size={22} color={C.texte} />
-        </TouchableOpacity>
+        <ActionsEnTete couleur={C.texte} />
       </View>
 
       <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 110 }}>

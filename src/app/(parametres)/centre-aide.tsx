@@ -18,7 +18,7 @@ const FAQ = [
 ];
 
 const GUIDES = [
-  { titre: 'Premiers pas sur Moneyland', icone: 'rocket-outline', couleur: '#1565C0' },
+  { titre: 'Premiers pas sur MyMOFI', icone: 'rocket-outline', couleur: '#1565C0' },
   { titre: 'Gérer son épargne efficacement', icone: 'trending-up-outline', couleur: '#2E7D32' },
   { titre: 'Comprendre les tontines', icone: 'people-outline', couleur: '#E65100' },
   { titre: 'Sécuriser son compte', icone: 'shield-checkmark-outline', couleur: '#6A1B9A' },
@@ -41,7 +41,7 @@ export default function EcranCentreAide() {
   function contacterSupport() {
     Alert.alert('Contacter le support', 'Comment souhaitez-vous nous contacter ?', [
       { text: 'Annuler', style: 'cancel' },
-      { text: 'Email', onPress: () => Linking.openURL('mailto:support@moneyland.app?subject=Support Moneyland') },
+      { text: 'Email', onPress: () => Linking.openURL('mailto:support@moneyland.app?subject=Support MyMOFI') },
       { text: 'WhatsApp', onPress: () => Linking.openURL('whatsapp://send?phone=+22500000000&text=Bonjour, j\'ai besoin d\'aide.').catch(() => Alert.alert('WhatsApp indisponible')) },
     ]);
   }
@@ -49,12 +49,12 @@ export default function EcranCentreAide() {
   function signalerProbleme() {
     Alert.alert('Signaler un problème', 'Décrivez votre problème dans un email à notre équipe technique.', [
       { text: 'Annuler', style: 'cancel' },
-      { text: 'Envoyer un email', onPress: () => Linking.openURL('mailto:bugs@moneyland.app?subject=Problème Moneyland') },
+      { text: 'Envoyer un email', onPress: () => Linking.openURL('mailto:bugs@moneyland.app?subject=Problème MyMOFI') },
     ]);
   }
 
   function aPropos() {
-    Alert.alert('À propos de Moneyland', 'Moneyland v1.0.0\nApplication bancaire mobile locale.\n\n© 2024 Moneyland. Tous droits réservés.');
+    Alert.alert('À propos de MyMOFI', 'MyMOFI v1.0.0\nApplication bancaire mobile locale.\n\n© 2024 MyMOFI. Tous droits réservés.');
   }
 
   return (

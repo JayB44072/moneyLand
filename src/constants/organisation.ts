@@ -1,5 +1,5 @@
 /**
- * Source de vérité de l'organisation MoneyLand Finance.
+ * Source de vérité de l'organisation MyMOFI.
  *
  * Ce fichier est partagé conceptuellement avec l'application desktop du personnel :
  * toute évolution du réseau (nouvelle agence, changement de seuil, nouveau rôle)
@@ -12,7 +12,7 @@
 export const APP_NOM = 'MyMOFI';
 
 /** Raison sociale de l'établissement de microfinance. */
-export const INSTITUTION_NOM = 'MoneyLand Finances';
+export const INSTITUTION_NOM = 'MyMOFI';
 
 /** Slogan officiel figurant sur la documentation commerciale. */
 export const INSTITUTION_SLOGAN = 'Votre partenaire financier';
@@ -207,7 +207,7 @@ export function retraitNecessiteValidationDG(montant: number): boolean {
 
 // ─── Conditions d'adhésion (plaquette commerciale officielle) ────────────────
 
-/** Codes produits officiels MoneyLand Finances. */
+/** Codes produits officiels MyMOFI. */
 export type CodeProduitCompte = 'EAV' | 'EAT' | 'EAP' | 'CC' | 'CS' | 'CA' | 'CE';
 
 export interface ConditionsAdhesion {

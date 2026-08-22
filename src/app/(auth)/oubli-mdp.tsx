@@ -349,7 +349,7 @@ export default function EcranOubliMdp() {
                 <View style={[s.appelInfo, { backgroundColor: '#FFEBEE', borderColor: '#FFCDD2' }]}>
                   <Ionicons name="alert-circle-outline" size={16} color="#C62828" />
                   <Text style={[s.appelInfoTxt, { color: '#C62828' }]}>
-                    Pour des raisons de sécurité, la réinitialisation est bloquée.{'\n'}Rapprochez-vous d'une agence Moneyland.
+                    Pour des raisons de sécurité, la réinitialisation est bloquée.{'\n'}Rapprochez-vous d'une agence MyMOFI.
                   </Text>
                 </View>
                 <BoutonPrincipal titre="Revenir à l'accueil"

@@ -101,7 +101,9 @@ export default function EcranRetraitMobileMoney() {
   const s = React.useMemo(() => creerStyles(C), [C]);
 
   useEffect(() => {
-    obtenirComptes().then(c => {
+    // Seuls les comptes actifs peuvent faire l'objet d'un retrait.
+    obtenirComptes().then(tous => {
+      const c = tous.filter(x => x.statut === 'actif');
       setComptes(c);
       if (c.length > 0) setCompteId(paramCompteId && c.some(x => x.id === paramCompteId) ? paramCompteId : c[0].id);
     });

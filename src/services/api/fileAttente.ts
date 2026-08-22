@@ -173,6 +173,16 @@ export async function retirer(id: string): Promise<void> {
   await ecrireFile(file.filter(op => op.id !== id));
 }
 
+/** Annule une demande d'ouverture encore locale, avant tout envoi au serveur. */
+export async function retirerOuvertureCompte(typeCompte: string): Promise<void> {
+  const file = await lireFile();
+  await ecrireFile(file.filter(op => {
+    if (op.chemin !== '/comptes/ouverture') return true;
+    const corps = op.body as { typeCompte?: unknown } | null;
+    return corps?.typeCompte !== typeCompte;
+  }));
+}
+
 export async function viderTout(): Promise<void> {
   await AsyncStorage.removeItem(CLE_FILE);
 }

@@ -9,6 +9,7 @@ import { ThemeProvider } from '../contexts/ThemeContext';
 import { LangueProvider } from '../contexts/LangueContext';
 import ChargementIndicateur from '../components/ChargementIndicateur';
 import { configurerNotifications } from '../services/serviceNotifications';
+import { demarrerReprise } from '../services/serviceReprise';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -41,6 +42,21 @@ function GardeAuth() {
 }
 
 export default function RootLayout() {
+  // Sans cette reprise, une opération saisie hors réseau resterait
+  // indéfiniment dans la file locale : le sociétaire croirait son dépôt
+  // enregistré alors que rien n'aurait quitté le téléphone.
+  //
+  // Démarrée dans un effet, et non au chargement du module : une erreur
+  // survenue à l'import — module natif absent d'un ancien build, par
+  // exemple — refermerait l'application sur son écran de démarrage.
+  useEffect(() => {
+    try {
+      demarrerReprise();
+    } catch (e) {
+      console.warn('reprise hors ligne indisponible :', e);
+    }
+  }, []);
+
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
@@ -61,9 +77,19 @@ export default function RootLayout() {
               options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
             />
             <Stack.Screen name="(notifications)/notifications-detail" />
+            <Stack.Screen
+              name="(notifications)/file-attente"
+              options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
+            />
+            {/* Assistance — accessible depuis l'en-tête de tous les écrans principaux */}
+            <Stack.Screen
+              name="(assistance)/assistant"
+              options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
+            />
             {/* Comptes */}
             <Stack.Screen name="(comptes)/historique-transferts" />
             <Stack.Screen name="(comptes)/detail-compte" />
+            <Stack.Screen name="(comptes)/detail-transaction" />
             <Stack.Screen name="(comptes)/ouverture-compte" />
             {/* Crédits */}
             <Stack.Screen name="(credits)/demande-credit" />
@@ -80,6 +106,12 @@ export default function RootLayout() {
             <Stack.Screen name="(paiements)/depot-mobile-money" />
             <Stack.Screen name="(paiements)/retrait-mobile-money" />
             <Stack.Screen name="(paiements)/creation-tontine" />
+            <Stack.Screen name="(paiements)/tontine-detail" />
+            <Stack.Screen name="(paiements)/tontine-chat" />
+            <Stack.Screen
+              name="(paiements)/tontine-invitation"
+              options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
+            />
             <Stack.Screen name="(paiements)/payer-qr" />
             <Stack.Screen name="(paiements)/mon-qr-code" />
             {/* Paramètres */}

@@ -4,6 +4,7 @@ import {
 } from 'react-native';
 import { Image } from 'expo-image';
 import { CameraView } from 'expo-camera';
+import * as FileSystem from 'expo-file-system/legacy';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme, PaletteTheme } from '../contexts/ThemeContext';
 
@@ -46,8 +47,14 @@ export default function ScannerSelfie({ onValidate }: Props) {
     if (!cameraRef.current || capture) return;
     setCapture(true);
     try {
-      const photo = await cameraRef.current.takePictureAsync({ quality: 0.85, skipProcessing: true });
-      if (photo?.uri) { setUri(photo.uri); setPhase('apercu'); }
+      const photo = await cameraRef.current.takePictureAsync({ quality: 0.85, skipProcessing: false });
+      if (photo?.uri) {
+        // @ts-ignore — moduleResolution:node ne lit pas exports de expo-file-system, mais l'API legacy est bien là au runtime
+        const dest = `${FileSystem.documentDirectory}selfie_${Date.now()}.jpg`;
+        await FileSystem.copyAsync({ from: photo.uri, to: dest });
+        setUri(dest);
+        setPhase('apercu');
+      }
     } finally {
       setCapture(false);
     }

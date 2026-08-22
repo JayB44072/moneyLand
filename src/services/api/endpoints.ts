@@ -1,5 +1,5 @@
 import {
-  appelApi, appelMultipart, definirJeton, definirJetonRafraichissement,
+  appelApi, appelFichierNatif, definirJeton, definirJetonRafraichissement,
   effacerJeton, nouvelleCleIdempotence, type Resultat,
 } from './client';
 import { empiler } from './fileAttente';
@@ -46,16 +46,32 @@ export interface UtilisateurApi {
   telephone: string;
   email: string | null;
   nomComplet: string;
+  prenom: string;
+  nom: string;
   role: string;
   agenceCode: string;
-  /** Identifiant attribué par MoneyLand à l'inscription. */
+  /** Identifiant attribué par MyMOFI à l'inscription. */
   numeroSocietaire?: string | null;
   /** Numéro d'Identifiant Unique délivré par l'administration fiscale. */
   niu?: string | null;
+  /** Date de naissance normalisée par le serveur au format AAAA-MM-JJ. */
+  dateNaissance?: string | null;
   /** Parts sociales acquises, en FCFA. */
   partsSociales?: number;
   /** Calculée par le serveur à partir des parts sociales. */
   qualite?: 'usager' | 'membre';
+  createdAt?: string;
+
+  /** Faux quand l'agence a désactivé le compte du sociétaire. */
+  actif?: boolean;
+  /**
+   * Restriction posée par l'agence : le sociétaire consulte, mais n'opère
+   * plus. Le serveur refuse déjà toute écriture ; l'application s'en sert
+   * pour geler les boutons au lieu de laisser saisir une opération entière
+   * avant de la refuser.
+   */
+  enLectureSeule?: boolean;
+  motifRestriction?: string | null;
 }
 
 interface ReponseConnexion {
@@ -92,6 +108,7 @@ export const authApi = {
     nom: string;
     telephone: string;
     email?: string;
+    dateNaissance: string;
     codePin: string;
     agenceCode: string;
   }): Promise<Resultat<UtilisateurApi>> {
@@ -116,6 +133,19 @@ export const authApi = {
     });
   },
 
+  /**
+   * Revérifie le code secret du sociétaire connecté, sans ouvrir de nouvelle
+   * session. À appeler avant toute action sensible — consultation d'un solde,
+   * virement, cotisation — pour qu'un téléphone laissé déverrouillé ne suffise
+   * pas à engager de l'argent.
+   */
+  async verifierCodePin(codePin: string): Promise<Resultat<{ valide: boolean }>> {
+    return appelApi('/auth/verifier-mot-de-passe', {
+      method: 'POST',
+      body: { codePin },
+    });
+  },
+
   async changerPin(ancienPin: string, nouveauPin: string): Promise<Resultat<{ message: string }>> {
     return appelApi('/auth/changer-pin', { method: 'POST', body: { ancienPin, nouveauPin } });
   },
@@ -128,6 +158,15 @@ export const authApi = {
     await appelApi('/auth/deconnexion', { method: 'POST' });
     await effacerJeton();
     await effacerProfil();
+  },
+
+  /**
+   * Dépose la photo de profil sur le serveur — sans cet envoi, le fichier
+   * reste local au téléphone et personne d'autre (desktop, autre appareil)
+   * ne peut jamais la voir.
+   */
+  async deposerPhotoProfil(uri: string): Promise<Resultat<{ photoProfil: string }>> {
+    return appelFichierNatif('/auth/moi/photo', uri, {});
   },
 };
 
@@ -173,15 +212,15 @@ export const comptesApi = {
     nom: string;
     telephone: string;
     email?: string;
-    dateNaissance: string;
     lieuNaissance?: string;
     profession?: string;
     adresse?: string;
     typeCompte: string;
     versementInitial: number;
+    dateNaissance?: string;
     /**
      * Numéro d'Identifiant Unique délivré par l'administration fiscale. Saisi
-     * par le sociétaire lors de la collecte — jamais généré par MoneyLand.
+     * par le sociétaire lors de la collecte — jamais généré par MyMOFI.
      */
     niu?: string;
     /**
@@ -190,6 +229,8 @@ export const comptesApi = {
      * correspondants.
      */
     nombreSignataires?: number;
+    /** Adresse et coordonnées GPS transmises par LocalisationDoc. */
+    localisation?: string;
   }): Promise<Resultat<{ client: ClientApi; compte: CompteApi }>> {
     return ecritureAvecReprise('/comptes/ouverture', charge,
       `Ouverture compte ${charge.typeCompte}`);
@@ -213,19 +254,13 @@ export const comptesApi = {
     /** URI local renvoyé par la caméra (file://…). */
     uri: string;
   }): Promise<Resultat<{ id: string; cheminFichier: string }>> {
-    const formulaire = new FormData();
-    // React Native accepte cette forme d'objet pour un fichier local ; le nom
-    // est purement indicatif, le serveur le remplace.
-    formulaire.append('fichier', {
-      uri: charge.uri,
-      name: `${charge.typeDocument}.jpg`,
-      type: 'image/jpeg',
-    } as unknown as Blob);
-    formulaire.append('utilisateurId', charge.utilisateurId);
-    formulaire.append('typeDocument', charge.typeDocument);
-    if (charge.compteId) formulaire.append('compteId', charge.compteId);
+    const champs: Record<string, string> = {
+      utilisateurId: charge.utilisateurId,
+      typeDocument: charge.typeDocument,
+    };
+    if (charge.compteId) champs.compteId = charge.compteId;
 
-    return appelMultipart('/comptes/documents/televersement', formulaire);
+    return appelFichierNatif('/comptes/documents/televersement', charge.uri, champs);
   },
 
   /**
@@ -256,12 +291,18 @@ export interface TransactionApi {
   id: string;
   reference: string;
   compteId: string;
+  compteDestinationId: string | null;
   type: string;
+  canal: string;
   montant: number;
+  frais: number;
   soldeAvant: number;
   soldeApres: number;
   statut: string;
   description: string | null;
+  operateurMobile: string | null;
+  telephoneMobile: string | null;
+  referenceExterne: string | null;
   createdAt: string;
 }
 
@@ -273,6 +314,16 @@ export const transactionsApi = {
   },
 
   /**
+   * Une transaction seule, par son identifiant.
+   *
+   * L'historique est plafonné : rééditer le reçu d'une opération vieille de
+   * six mois suppose de pouvoir la demander directement.
+   */
+  async detail(id: string): Promise<Resultat<TransactionApi>> {
+    return appelApi(`/transactions/${id}`);
+  },
+
+  /**
    * Dépôt. Si le réseau manque, l'opération est mise en file : le client ne
    * perd pas sa saisie et l'argent sera crédité à la reconnexion, une seule
    * fois quelle que soit le nombre de reprises.
@@ -281,6 +332,11 @@ export const transactionsApi = {
     compteId: string;
     montant: number;
     description?: string;
+    /** Renseignés pour un dépôt Mobile Money : ils sont conservés avec
+     *  l'opération et restitués dans l'historique du client. */
+    operateurMobile?: string;
+    telephone?: string;
+    referenceExterne?: string;
   }): Promise<Resultat<TransactionApi>> {
     return ecritureAvecReprise('/transactions/depot', charge, `Dépôt de ${fcfa(charge.montant)}`);
   },
@@ -289,6 +345,9 @@ export const transactionsApi = {
     compteId: string;
     montant: number;
     description?: string;
+    operateurMobile?: string;
+    telephone?: string;
+    referenceExterne?: string;
   }): Promise<Resultat<TransactionApi>> {
     return ecritureAvecReprise('/transactions/retrait', charge, `Retrait de ${fcfa(charge.montant)}`);
   },
@@ -362,19 +421,22 @@ export const creditsApi = {
   },
 
   async deposerDemande(charge: {
+    clientId: string;
     typeCredit: string;
-    montant: number;
+    montantDemande: number;
     dureeMois: number;
-    motif: string;
-    compteDestinationId?: string;
+    objet?: string;
   }): Promise<Resultat<{ id: string; reference: string; statut: string }>> {
     return ecritureAvecReprise('/credits/demandes', charge, `Demande crédit ${charge.typeCredit}`);
   },
 
-  async rembourserMensualite(creditId: string, compteId: string): Promise<Resultat<CreditApi>> {
+  async rembourserMensualite(
+    creditId: string,
+    charge: { echeanceId: string; montant: number },
+  ): Promise<Resultat<EcheanceApi>> {
     return ecritureAvecReprise(
       `/credits/${creditId}/remboursements`,
-      { compteId },
+      charge,
       'Remboursement mensualité',
     );
   },
@@ -389,6 +451,8 @@ export interface MembreApi {
   nom: string;
   telephone: string;
   agenceRattachement: string;
+  /** Compte actif du membre trouvé — absent s'il n'en a aucun. */
+  compteActifId?: string | null;
 }
 
 export const membresApi = {
@@ -398,6 +462,69 @@ export const membresApi = {
 };
 
 // ─── Cotisations ─────────────────────────────────────────────────────────────
+
+/** Membre d'une tontine, tel que le serveur le restitue. */
+export interface MembreTontineApi {
+  id: string;
+  tontineId: string;
+  clientId: string;
+  ordreReception: number | null;
+  aRecu: boolean;
+  statutInvitation: 'en_attente' | 'accepte' | 'refuse';
+  inviteLe: string;
+  reponduLe: string | null;
+  /** Nom complet, ajouté par le serveur pour les seuls membres du groupe. */
+  nom?: string;
+}
+
+export interface CotisationTontineApi {
+  id: string;
+  membreId: string;
+  numeroTour: number;
+  montant: string | number;
+  statut: 'paye' | 'en_attente' | 'retard';
+  compteDebiteId: string | null;
+  referenceDebit: string | null;
+  payeLe: string | null;
+}
+
+export interface PenaliteTontineApi {
+  id: string;
+  membreId: string;
+  numeroTour: number;
+  montant: string | number;
+  partMembres: string | number;
+  partAgence: string | number;
+  repartieLe: string | null;
+}
+
+export interface TontineApi {
+  id: string;
+  nom: string;
+  createurId: string;
+  miseParTour: string | number;
+  frequence: 'hebdo' | 'mensuel';
+  nombreMembres: number;
+  tourActuel: number;
+  statut: 'en_attente' | 'active' | 'terminee' | 'annulee';
+  agenceCode: string;
+  /** Fin du délai laissé aux invités pour se prononcer. */
+  invitationsJusqua: string | null;
+  /** Date à laquelle la cagnotte du tour revient au bénéficiaire. */
+  echeanceTour: string | null;
+  tauxPenalite: number;
+  tauxPartMembres: number;
+  tauxPartAgence: number;
+  createdAt: string;
+  membres: MembreTontineApi[];
+  cotisations?: CotisationTontineApi[];
+  penalites?: PenaliteTontineApi[];
+}
+
+/** Invitation en attente : le membre, accompagné de la tontine et de ses clauses. */
+export interface InvitationTontineApi extends MembreTontineApi {
+  tontine: TontineApi;
+}
 
 export const cotisationsApi = {
   async mesEpargnes(clientId: string): Promise<Resultat<unknown[]>> {
@@ -492,6 +619,7 @@ export const cotisationsApi = {
   // ── Fonds de solidarité ──
   async contribuerFonds(charge: {
     clientId: string;
+    compteId: string;
     montant: number;
   }): Promise<Resultat<unknown>> {
     return ecritureAvecReprise(
@@ -518,30 +646,98 @@ export const cotisationsApi = {
   },
 
   // ── Tontines ──
+  async mesTontinesDetaillees(clientId: string): Promise<Resultat<TontineApi[]>> {
+    return appelApi(`/cotisations/tontines?clientId=${clientId}`);
+  },
+
   async creerTontine(charge: {
     nom: string;
+    createurId: string;
     miseParTour: number;
     frequence: 'hebdo' | 'mensuel';
     membres: { clientId: string }[];
   }): Promise<Resultat<unknown>> {
-    return appelApi('/cotisations/tontines', { method: 'POST', body: charge });
+    return appelApi('/cotisations/tontines', {
+      method: 'POST',
+      body: { ...charge, membresIds: charge.membres.map(m => m.clientId) },
+    });
   },
 
-  async detailTontine(id: string): Promise<Resultat<unknown>> {
+  async detailTontine(id: string): Promise<Resultat<TontineApi>> {
     return appelApi(`/cotisations/tontines/${id}`);
   },
 
-  async cotiserTontine(id: string, charge: {
-    membreId: string;
-    montant: number;
-  }): Promise<Resultat<unknown>> {
+  /** Invitations que le sociétaire doit accepter ou refuser. */
+  async mesInvitationsTontine(): Promise<Resultat<InvitationTontineApi[]>> {
+    return appelApi('/cotisations/tontines/invitations');
+  },
+
+  /** Accepte ou refuse une invitation. Seul l'invité peut répondre pour lui-même. */
+  async repondreInvitationTontine(
+    id: string,
+    reponse: 'accepte' | 'refuse',
+  ): Promise<Resultat<unknown>> {
+    return appelApi(`/cotisations/tontines/${id}/reponse`, {
+      method: 'POST',
+      body: { reponse },
+    });
+  },
+
+  /**
+   * Cotise au tour en cours depuis le compte choisi.
+   *
+   * Le serveur débite lui-même le compte avant d'enregistrer la cotisation :
+   * l'application n'a pas à orchestrer les deux, ce qui écarte le cas où le
+   * débit passe mais l'enregistrement échoue.
+   */
+  async cotiserTontine(id: string, compteId: string, description: string): Promise<Resultat<unknown>> {
     return ecritureAvecReprise(
       `/cotisations/tontines/${id}/cotisations`,
-      charge,
-      `Cotisation tontine de ${fcfa(charge.montant)}`,
+      { compteId },
+      description,
     );
   },
+
+  /** Fil de discussion du groupe, messages du système compris. */
+  async messagesTontine(id: string): Promise<Resultat<FilTontineApi>> {
+    return appelApi(`/cotisations/tontines/${id}/messages`);
+  },
+
+  /**
+   * Poste un message dans le fil.
+   *
+   * Volontairement hors de la file d'attente hors ligne : un message rejoué
+   * une heure plus tard, après que la discussion a avancé, arriverait à
+   * contretemps. Mieux vaut échouer tout de suite et laisser le membre
+   * décider de le renvoyer.
+   */
+  async envoyerMessageTontine(id: string, texte: string): Promise<Resultat<MessageTontineApi>> {
+    return appelApi(`/cotisations/tontines/${id}/messages`, {
+      method: 'POST',
+      body: { texte },
+    });
+  },
 };
+
+/** Message du fil d'une tontine. */
+export interface MessageTontineApi {
+  id: string;
+  tontineId: string;
+  auteurId: string | null;
+  /** Trace posée par le système : démarrage, cotisation, clôture d'un tour. */
+  systeme: boolean;
+  texte: string;
+  createdAt: string;
+  /** Joint par le serveur ; nul pour un message du système. */
+  auteurNom: string | null;
+  estMoi: boolean;
+}
+
+export interface FilTontineApi {
+  /** Faux tant que l'invitation n'est pas acceptée : on lit, on n'écrit pas. */
+  peutEcrire: boolean;
+  messages: MessageTontineApi[];
+}
 
 // ─── Assurances ──────────────────────────────────────────────────────────────
 
@@ -583,6 +779,14 @@ export interface NotificationApi {
   type: string;
   lu: boolean;
   cibleId: string | null;
+  /**
+   * Écran à ouvrir au clic, décidé par le service émetteur.
+   *
+   * Toujours un chemin interne à l'application — le serveur refuse toute
+   * URL externe : une notification ne doit pas pouvoir emmener son
+   * destinataire hors de MyMOFI.
+   */
+  lien: string | null;
   createdAt: string;
 }
 

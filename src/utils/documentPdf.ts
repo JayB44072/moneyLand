@@ -56,7 +56,7 @@ export async function telechargerPDF(html: string, nomFichier: string): Promise<
   }
 }
 
-/** Styles communs pour les documents PDF Moneyland. */
+/** Styles communs pour les documents PDF MyMOFI. */
 export const STYLES_PDF = `
   <style>
     * { box-sizing: border-box; }

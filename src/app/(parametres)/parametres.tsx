@@ -100,6 +100,16 @@ export default function EcranParametres() {
           <Item C={C} icone="globe-outline" label={t('params.langues')} onPress={() => router.push('/langues')} />
           <Sep />
           <Item C={C} icone="notifications-outline" label={t('params.notifs')} onPress={() => router.push('/notifs-prefs')} />
+          <Sep />
+          {/* Accès permanent : l'icône de l'en-tête s'efface quand la file est
+              vide, et le sociétaire doit pouvoir vérifier son état à froid. */}
+          <Item
+            C={C}
+            icone="cloud-upload-outline"
+            label="Opérations à synchroniser"
+            sous="Ce qui attend le retour du réseau"
+            onPress={() => router.push('/file-attente')}
+          />
         </View>
 
         <View style={{ height: 40 }} />

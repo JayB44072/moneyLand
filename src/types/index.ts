@@ -4,7 +4,7 @@ export interface Utilisateur {
   nom: string;
   telephone: string;
   email?: string;
-  /** Identifiant attribué par MoneyLand à l'inscription. */
+  /** Identifiant attribué par MyMOFI à l'inscription. */
   numeroSocietaire: string;
   /** Numéro d'Identifiant Unique de l'administration fiscale, saisi par le client. */
   niu?: string;
@@ -26,8 +26,20 @@ export interface Utilisateur {
    * ouvrir l'application depuis Douala.
    */
   localisation?: string;
+  /** Date réelle de création du compte client, renvoyée par le backend. */
+  createdAt?: string;
   /** Agence de rattachement, décidée à l'inscription et stable. */
   agenceCode?: string;
+
+  /** Faux quand l'agence a désactivé le compte du sociétaire. */
+  actif?: boolean;
+  /**
+   * Restriction posée par l'agence : consultation permise, opérations
+   * gelées. Le serveur refuse déjà les écritures ; ce drapeau permet de le
+   * dire avant la saisie plutôt qu'après.
+   */
+  enLectureSeule?: boolean;
+  motifRestriction?: string | null;
 }
 
 /**
@@ -73,6 +85,23 @@ export interface Transaction {
   compteId: string;
   statut: 'effectue' | 'en_attente' | 'echoue';
   reference?: string;
+
+  /**
+   * Contexte de l'opération, restitué au sociétaire.
+   *
+   * Un historique qui n'affiche que « Dépôt » et un montant n'aide personne à
+   * retrouver une opération : il faut savoir depuis quel numéro Mobile Money
+   * elle a été faite, ou vers quel compte l'argent est parti.
+   */
+  type?: 'depot' | 'retrait' | 'transfert_envoi' | 'transfert_reception' | string;
+  canal?: 'guichet' | 'mobile_money' | 'virement' | string;
+  operateurMobile?: string;
+  telephoneMobile?: string;
+  referenceExterne?: string;
+  /** Compte crédité lors d'un transfert. */
+  compteDestinationId?: string;
+  soldeApres?: number;
+  frais?: number;
 }
 
 export interface Credit {
@@ -138,7 +167,7 @@ export interface PlanEpargne {
 /* ── Tontine ─────────────────────────────────────────────────
    Groupe réel à plusieurs membres, cotisations et pot tournant.
    Seuls les mouvements du membre "Vous" débitent/créditent un
-   vrai compte Moneyland — les autres membres sont un suivi manuel
+   vrai compte MyMOFI — les autres membres sont un suivi manuel
    (pas de backend pour vérifier leurs paiements réels). ──────── */
 
 export interface MembreTontine {
@@ -262,6 +291,6 @@ export interface DonneesInscription {
   /** Code PIN à 6 chiffres — c'est lui qui sert à se connecter. */
   motDePasse: string;
   typeCompte: 'Usager' | 'Membre' | 'Entreprise' | 'Association';
-  /** Agence MoneyLand de rattachement, choisie à l'inscription. */
+  /** Agence MyMOFI de rattachement, choisie à l'inscription. */
   agenceCode: string;
 }

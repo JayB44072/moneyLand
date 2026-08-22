@@ -27,17 +27,19 @@ export default function EcranDepotEpargne() {
 
   useEffect(() => {
     async function charger() {
+      const cpts = await obtenirComptes();
+      const cptsActifs = cpts.filter(c => c.statut === 'actif');
+      setComptes(cptsActifs);
+      const premierCompteId = cptsActifs.length > 0 ? cptsActifs[0].id : '';
+      if (premierCompteId) setCompteId(premierCompteId);
+
       let epargnes = await obtenirEpargnes();
-      if (epargnes.length === 0) {
-        const nouvelle = await creerEpargne('Classique');
+      if (epargnes.length === 0 && premierCompteId) {
+        const nouvelle = await creerEpargne('Classique', { compteId: premierCompteId });
         epargnes = [nouvelle];
       }
       const cible = epargneId ? epargnes.find(e => e.id === epargneId) : epargnes[0];
-      setEpargne(cible ?? epargnes[0]);
-
-      const cpts = await obtenirComptes();
-      setComptes(cpts);
-      if (cpts.length > 0) setCompteId(cpts[0].id);
+      setEpargne(cible ?? epargnes[0] ?? null);
       setInit(false);
     }
     charger();

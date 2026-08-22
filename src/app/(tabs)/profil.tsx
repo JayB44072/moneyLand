@@ -12,6 +12,9 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useTheme, PaletteTheme } from '../../contexts/ThemeContext';
 import { useLangue } from '../../contexts/LangueContext';
 import { obtenirComptes } from '../../services/serviceComptes';
+import ActionsEnTete from '../../components/ActionsEnTete';
+import { authApi } from '../../services/api/endpoints';
+import { urlGateway } from '../../services/api/client';
 import { AGENCES, AGENCES_OUVERTES, agenceParCode } from '../../constants/organisation';
 import SkeletonProfil from '../../components/skeletons/SkeletonProfil';
 import type { Compte } from '../../types';
@@ -76,9 +79,12 @@ export default function EcranProfil() {
   const agenceRattachement = utilisateur?.agenceCode
     ? agenceParCode(utilisateur.agenceCode)
     : undefined;
-  const dateInscription = utilisateur
-    ? new Date(parseInt(utilisateur.id.split('-')[1]) || Date.now())
-      .toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' })
+  const dateInscription = utilisateur?.createdAt
+    ? new Date(utilisateur.createdAt).toLocaleDateString('fr-FR', {
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+      })
     : '';
 
   async function changerAvatar() {
@@ -90,14 +96,26 @@ export default function EcranProfil() {
     const res = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.7,
     });
-    if (!res.canceled && res.assets[0]) {
-      await mettreAJourProfil({ avatar: res.assets[0].uri });
+    if (res.canceled || !res.assets[0]) return;
+
+    // Affichage immédiat depuis le fichier local le temps de l'envoi : sans
+    // ça, l'utilisateur voit son ancien avatar pendant tout l'upload.
+    await mettreAJourProfil({ avatar: res.assets[0].uri });
+
+    const envoi = await authApi.deposerPhotoProfil(res.assets[0].uri);
+    if (!envoi.succes) {
+      Alert.alert('Échec de l\'envoi', "Votre photo n'a pas pu être envoyée au serveur : " + envoi.erreur);
+      return;
     }
+    // Remplace l'aperçu local par l'URL serveur : c'est elle que verront le
+    // desktop et les autres appareils, l'URI locale ne leur étant pas accessible.
+    const base = await urlGateway();
+    await mettreAJourProfil({ avatar: `${base}/auth/photo/${utilisateur?.id}?t=${Date.now()}` });
   }
 
   function partagerParrainage() {
     Share.share({
-      message: `Rejoins-moi sur Moneyland Finances ! Une app bancaire simple et sécurisée.`,
+      message: `Rejoins-moi sur MyMOFI ! Une app bancaire simple et sécurisée.`,
     });
   }
 
@@ -112,7 +130,7 @@ export default function EcranProfil() {
     <View style={[s.conteneur, { paddingTop: insets.top }]}>
       {/* Barre haute */}
       <View style={s.topbar}>
-        <View style={{ width: 38 }} />
+        <ActionsEnTete couleur={C.texteSecondaire} />
         <TouchableOpacity style={s.gearBtn} onPress={() => router.push('/parametres')}>
           <Ionicons name="settings-outline" size={20} color={C.texteSecondaire} />
         </TouchableOpacity>

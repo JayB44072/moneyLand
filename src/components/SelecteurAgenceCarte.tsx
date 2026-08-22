@@ -324,7 +324,7 @@ export default function SelecteurAgenceCarte({ valeur, onChange, erreur }: Props
     try {
       const rep = await fetch(
         `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json&accept-language=fr`,
-        { headers: { 'User-Agent': 'MyMOFI-MoneyLand/1.0' } },
+        { headers: { 'User-Agent': 'MyMOFI/1.0' } },
       );
       const json = await rep.json();
       const a = json.address ?? {};

@@ -17,7 +17,20 @@ export interface Notif {
   montant?: number; statut?: string;
   expediteur?: { nom?: string; email?: string; telephone?: string };
   compteCredite?: string; reference?: string;
+  /** Type brut renvoyé par le serveur (compte, credit…) — sert au routage au clic. */
+  typeServeur?: string;
+  /** Identifiant de l'objet concerné (compte, crédit…), pour ouvrir directement sa fiche. */
+  cibleId?: string | null;
+  /** Écran désigné par le service émetteur. Chemin interne uniquement. */
+  lien?: string | null;
 }
+
+/**
+ * Chemin applicatif acceptable : commence par une barre, ne contient que
+ * des lettres, chiffres, tirets et barres. Écarte « http://… » comme
+ * « ../ », qui sortiraient de l'application ou de l'arborescence prévue.
+ */
+const CHEMIN_INTERNE = /^\/[\w\-/()]*$/;
 
 type Filtre = 'Toutes' | 'Non lues' | 'Transactions' | 'Alertes' | 'Promotions' | 'Informations' | 'Rappels';
 
@@ -88,6 +101,9 @@ function versNotifLocale(n: NotificationApi): Notif {
     icone: forme.icone,
     couleur: forme.couleur,
     type: forme.type,
+    typeServeur: n.type,
+    cibleId: n.cibleId,
+    lien: n.lien,
   };
 }
 
@@ -173,6 +189,35 @@ export default function EcranNotifications() {
 
   function ouvrirDetail(n: Notif) {
     marquerLu(n.id);
+
+    // Une notification de compte (dossier vérifié, approuvé, à régler…) mène
+    // droit à l'onglet Comptes, où le dossier concerné est actionnable —
+    // plutôt qu'à l'écran générique qui ne fait qu'afficher le message.
+    if (n.typeServeur === 'compte' && n.cibleId) {
+      router.push('/(tabs)/comptes');
+      return;
+    }
+
+    // Le service émetteur sait mieux que cet écran où mène sa notification :
+    // une invitation à une tontine doit ouvrir la tontine, pas un pavé de
+    // texte. Le champ était renseigné par le serveur depuis le début, mais
+    // personne ne le lisait — d'où des notifications qui n'aboutissaient
+    // nulle part.
+    //
+    // Le chemin est vérifié avant usage : le serveur n'accepte déjà que des
+    // chemins internes, mais un écran de navigation ne doit pas dépendre de
+    // la validation d'un autre service pour rester dans l'application.
+    if (n.lien && CHEMIN_INTERNE.test(n.lien)) {
+      router.push({
+        pathname: n.lien,
+        // Le destinataire est passé sous les deux noms attendus par les
+        // écrans concernés : « id » pour un détail, « cibleId » pour un
+        // écran qui présente une liste et doit y mettre en avant un élément.
+        params: n.cibleId ? { id: n.cibleId, cibleId: n.cibleId } : {},
+      } as never);
+      return;
+    }
+
     router.push({ pathname: '/notifications-detail', params: { id: n.id } } as any);
   }
 

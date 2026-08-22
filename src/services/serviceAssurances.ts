@@ -53,7 +53,7 @@ export async function souscrireAssurance(params: {
   const primeMensuelle = calculerPrimeMensuelle(params.montantCouverture);
 
   await envoyerNotifLocale({
-    titre: 'Assurance souscrite ✅',
+    titre: 'Assurance souscrite',
     message: `Assurance ${params.type} activée — Prime de ${primeMensuelle.toLocaleString('fr-FR')} FCFA`,
     canal: 'general',
   });
@@ -87,7 +87,7 @@ export async function souscrireAssuranceFormule(params: {
   const numeroPolice = (res.donnees as { numeroPolice: string }).numeroPolice;
 
   await envoyerNotifLocale({
-    titre: 'Assurance souscrite ✅',
+    titre: 'Assurance souscrite',
     message: `Assurance ${params.type} (${params.formule}) activée`,
     canal: 'general',
   });

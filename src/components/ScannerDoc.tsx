@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, Alert } from 'react-native';
 import { Image } from 'expo-image';
 import { CameraView } from 'expo-camera';
+import * as FileSystem from 'expo-file-system/legacy';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme, PaletteTheme } from '../contexts/ThemeContext';
 
@@ -22,8 +23,16 @@ export default function ScannerDoc({ rectoVerso, onValidate }: Props) {
     if (!cameraRef.current || capture) return;
     setCapture(true);
     try {
-      const photo = await cameraRef.current.takePictureAsync({ quality: 0.85, skipProcessing: true });
-      if (photo?.uri) setApercu(photo.uri);
+      const photo = await cameraRef.current.takePictureAsync({ quality: 0.85, skipProcessing: false });
+      if (photo?.uri) {
+        // Copie vers documentDirectory : le cache caméra est purgé dès que
+        // le composant démonte, ce qui rend les URIs précédentes invalides
+        // au moment de l'envoi groupé en fin de parcours.
+        // @ts-ignore — moduleResolution:node ne lit pas exports de expo-file-system, mais l'API legacy est bien là au runtime
+        const dest = `${FileSystem.documentDirectory}scan_${Date.now()}.jpg`;
+        await FileSystem.copyAsync({ from: photo.uri, to: dest });
+        setApercu(dest);
+      }
     } catch {
       Alert.alert('Erreur', 'Impossible de capturer. Réessayez.');
     } finally {

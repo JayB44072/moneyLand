@@ -1,145 +1,173 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { GroupeTontine, MembreTontine } from '../types';
-import { enregistrerMouvementCompte } from './serviceComptes';
-import { envoyerNotifLocale } from './serviceNotifications';
+import { cotisationsApi } from './api/endpoints';
+import type {
+  TontineApi, InvitationTontineApi, MembreTontineApi,
+  FilTontineApi, MessageTontineApi,
+} from './api/endpoints';
+import { clientIdCourant } from './api/session';
 
-const CLE = '@ml_tontines';
+/**
+ * Tontines — couche mince au-dessus du service Cotisations.
+ *
+ * Aucune règle métier n'est rejouée ici : qui peut cotiser, quand la cagnotte
+ * est versée, comment les pénalités se répartissent — tout cela est tranché
+ * par le serveur. Le dupliquer côté téléphone créerait une seconde vérité,
+ * qui divergerait au premier correctif.
+ */
 
-export async function obtenirGroupes(): Promise<GroupeTontine[]> {
-  const json = await AsyncStorage.getItem(CLE);
-  return json ? JSON.parse(json) : [];
+export interface TontineVue extends TontineApi {
+  /** Ligne du membre correspondant au sociétaire connecté. */
+  moi?: MembreTontineApi;
+  /** Vrai si le sociétaire a déjà cotisé pour le tour en cours. */
+  aCotiseCeTour: boolean;
+  /** Membres ayant réglé le tour en cours. */
+  membresAJour: string[];
+  cagnotte: number;
+  mise: number;
 }
 
-export function tourActuel(groupe: GroupeTontine) {
-  return groupe.tours.find(t => !t.dateVersement);
+function nombre(v: string | number | null | undefined): number {
+  if (v === null || v === undefined) return 0;
+  return typeof v === 'number' ? v : Number(v);
 }
 
-export async function creerGroupe(params: {
-  nom: string;
-  montantCotisation: number;
-  frequence: GroupeTontine['frequence'];
-  membres: MembreTontine[]; // dans l'ordre de réception souhaité, "Vous" inclus
-  compteId: string;
-}): Promise<GroupeTontine> {
-  const existants = await obtenirGroupes();
-  if (existants.some(g => !g.termine)) {
-    throw new Error('Vous avez déjà une tontine en cours. Terminez-la avant d\'en créer une nouvelle.');
-  }
-  if (params.membres.length < 2) throw new Error('Une tontine nécessite au moins 2 membres.');
+function enrichir(t: TontineApi, monClientId: string | null): TontineVue {
+  const moi = monClientId
+    ? t.membres.find(m => m.clientId === monClientId)
+    : undefined;
 
-  const groupe: GroupeTontine = {
-    id: `tnt-${Date.now()}`,
-    nom: params.nom,
-    montantCotisation: params.montantCotisation,
-    frequence: params.frequence,
-    membres: params.membres,
-    compteId: params.compteId,
-    dateCreation: new Date().toISOString(),
-    termine: false,
-    tours: [{
-      numero: 1,
-      beneficiaireId: params.membres[0].id,
-      membresPayes: [],
-      dateDebut: new Date().toISOString(),
-    }],
+  const duTour = (t.cotisations ?? []).filter(
+    c => c.numeroTour === t.tourActuel && c.statut === 'paye',
+  );
+
+  return {
+    ...t,
+    moi,
+    aCotiseCeTour: !!moi && duTour.some(c => c.membreId === moi.id),
+    membresAJour: duTour.map(c => c.membreId),
+    mise: nombre(t.miseParTour),
+    cagnotte: nombre(t.miseParTour) * t.nombreMembres,
   };
-
-  await AsyncStorage.setItem(CLE, JSON.stringify([...existants, groupe]));
-  return groupe;
 }
 
-// Coche/décoche la cotisation d'un membre pour le tour en cours.
-// Seul le membre "Vous" déclenche un vrai débit/crédit du compte Moneyland lié.
-// Dès que tout le monde a payé, le tour se clôture automatiquement : le pot
-// est versé au bénéficiaire (crédité réellement si c'est "Vous"), puis le
-// tour suivant démarre automatiquement — ou la tontine se termine si c'était
-// le dernier bénéficiaire.
-export async function togglerCotisation(params: { groupeId: string; membreId: string }): Promise<GroupeTontine> {
-  const groupes = await obtenirGroupes();
-  const groupe = groupes.find(g => g.id === params.groupeId);
-  if (!groupe) throw new Error('Tontine introuvable');
-  if (groupe.termine) throw new Error('Cette tontine est déjà terminée.');
+/** Tontines auxquelles le sociétaire participe, invitations comprises. */
+export async function obtenirTontines(): Promise<TontineVue[]> {
+  const clientId = await clientIdCourant();
+  if (!clientId) return [];
 
-  const tour = tourActuel(groupe);
-  if (!tour) throw new Error('Aucun tour en cours');
+  const res = await cotisationsApi.mesTontinesDetaillees(clientId);
+  if (!res.succes) return [];
 
-  const membre = groupe.membres.find(m => m.id === params.membreId);
-  if (!membre) throw new Error('Membre introuvable');
-
-  const dejaPayee = tour.membresPayes.includes(membre.id);
-
-  if (!dejaPayee) {
-    if (membre.estMoi) {
-      await enregistrerMouvementCompte({
-        compteId: groupe.compteId,
-        libelle: `Cotisation tontine ${groupe.nom} — Tour ${tour.numero}`,
-        montant: groupe.montantCotisation,
-        sens: 'sortant',
-      });
-    }
-    tour.membresPayes.push(membre.id);
-  } else {
-    if (membre.estMoi) {
-      await enregistrerMouvementCompte({
-        compteId: groupe.compteId,
-        libelle: `Annulation cotisation tontine ${groupe.nom} — Tour ${tour.numero}`,
-        montant: groupe.montantCotisation,
-        sens: 'entrant',
-      });
-    }
-    tour.membresPayes = tour.membresPayes.filter(id => id !== membre.id);
-  }
-
-  // Clôture automatique du tour dès que tous les membres ont cotisé
-  if (tour.membresPayes.length === groupe.membres.length) {
-    await cloturerTour(groupe, tour);
-  }
-
-  await AsyncStorage.setItem(CLE, JSON.stringify(groupes));
-  return groupe;
+  return res.donnees
+    .filter(t => t.statut !== 'annulee')
+    .map(t => enrichir(t, clientId));
 }
 
-async function cloturerTour(groupe: GroupeTontine, tour: GroupeTontine['tours'][number]) {
-  tour.dateVersement = new Date().toISOString();
-  const pot = groupe.montantCotisation * groupe.membres.length;
-  const beneficiaire = groupe.membres.find(m => m.id === tour.beneficiaireId)!;
+export async function obtenirTontine(id: string): Promise<TontineVue | null> {
+  const clientId = await clientIdCourant();
+  const res = await cotisationsApi.detailTontine(id);
+  if (!res.succes) return null;
+  return enrichir(res.donnees, clientId);
+}
 
-  if (beneficiaire.estMoi) {
-    await enregistrerMouvementCompte({
-      compteId: groupe.compteId,
-      libelle: `Pot tontine ${groupe.nom} reçu — Tour ${tour.numero}`,
-      montant: pot,
-      sens: 'entrant',
-    });
+/** Invitations en attente de réponse. */
+export async function obtenirInvitations(): Promise<InvitationTontineApi[]> {
+  const res = await cotisationsApi.mesInvitationsTontine();
+  return res.succes ? res.donnees : [];
+}
+
+export async function repondreInvitation(
+  tontineId: string,
+  reponse: 'accepte' | 'refuse',
+): Promise<void> {
+  const res = await cotisationsApi.repondreInvitationTontine(tontineId, reponse);
+  if (!res.succes) throw new Error(res.erreur);
+}
+
+export async function creerTontine(params: {
+  nom: string;
+  miseParTour: number;
+  frequence: 'hebdo' | 'mensuel';
+  membresIds: string[];
+}): Promise<TontineApi> {
+  const clientId = await clientIdCourant();
+  if (!clientId) throw new Error('Session expirée, reconnectez-vous');
+
+  // Le créateur fait toujours partie du groupe : il ne peut pas monter une
+  // tontine dont il ne serait pas membre.
+  const membres = [clientId, ...params.membresIds.filter(id => id !== clientId)];
+  if (membres.length < 2) {
+    throw new Error('Ajoutez au moins un autre membre.');
   }
 
-  await envoyerNotifLocale({
-    titre: 'Tour de tontine terminé',
-    message: beneficiaire.estMoi
-      ? `Vous avez reçu le pot de ${pot.toLocaleString('fr-FR')} FCFA — ${groupe.nom}`
-      : `${beneficiaire.nom} a reçu le pot de ${pot.toLocaleString('fr-FR')} FCFA — ${groupe.nom}`,
-    canal: 'transactions',
+  const res = await cotisationsApi.creerTontine({
+    nom: params.nom,
+    createurId: clientId,
+    miseParTour: params.miseParTour,
+    frequence: params.frequence,
+    membres: membres.map(clientId => ({ clientId })),
   });
+  if (!res.succes) throw new Error(res.erreur);
+  return res.donnees as TontineApi;
+}
 
-  const indexSuivant = tour.numero; // 0-based index du prochain bénéficiaire dans l'ordre des membres
-  if (indexSuivant < groupe.membres.length) {
-    groupe.tours.push({
-      numero: tour.numero + 1,
-      beneficiaireId: groupe.membres[indexSuivant].id,
-      membresPayes: [],
-      dateDebut: new Date().toISOString(),
-    });
-  } else {
-    groupe.termine = true;
-    await envoyerNotifLocale({
-      titre: 'Tontine terminée 🎉',
-      message: `Tous les membres de "${groupe.nom}" ont reçu leur pot. Le cycle est terminé.`,
-      canal: 'transactions',
-    });
+/**
+ * Cotise au tour en cours depuis le compte choisi.
+ *
+ * Le débit est fait par le serveur dans la foulée de l'enregistrement : rien
+ * n'est inscrit si l'argent n'a pas bougé.
+ */
+export async function cotiser(tontine: TontineVue, compteId: string): Promise<void> {
+  const res = await cotisationsApi.cotiserTontine(
+    tontine.id,
+    compteId,
+    `Cotisation tontine ${tontine.nom} — tour ${tontine.tourActuel}`,
+  );
+  if (!res.succes) {
+    throw new Error(res.horsLigne
+      ? "Pas de connexion : votre cotisation partira au retour du réseau."
+      : res.erreur);
   }
 }
 
-export async function supprimerGroupe(groupeId: string): Promise<void> {
-  const groupes = await obtenirGroupes();
-  await AsyncStorage.setItem(CLE, JSON.stringify(groupes.filter(g => g.id !== groupeId)));
+// ─── Fil de discussion ──────────────────────────────────────────────────────
+
+/**
+ * Messages du groupe.
+ *
+ * Le serveur renvoie aussi le droit d'écrire : un invité qui n'a pas encore
+ * répondu lit le fil — c'est de quoi l'aider à décider — mais n'y participe
+ * pas encore.
+ */
+export async function obtenirFilTontine(id: string): Promise<FilTontineApi> {
+  const res = await cotisationsApi.messagesTontine(id);
+  if (res.succes) return res.donnees;
+  return { peutEcrire: false, messages: [] };
+}
+
+export async function envoyerMessageTontine(
+  id: string,
+  texte: string,
+): Promise<MessageTontineApi> {
+  const propre = texte.trim();
+  if (!propre) throw new Error('Le message est vide.');
+
+  const res = await cotisationsApi.envoyerMessageTontine(id, propre);
+  if (!res.succes) {
+    throw new Error(res.horsLigne
+      ? "Pas de connexion : le message n'a pas été envoyé."
+      : res.erreur);
+  }
+  return res.donnees;
+}
+
+/** Restitue « dans 12 jours », « aujourd'hui », « échéance dépassée ». */
+export function delaiRestant(iso: string | null): string {
+  if (!iso) return '';
+  const restant = new Date(iso).getTime() - Date.now();
+  if (restant <= 0) return 'échéance dépassée';
+  const jours = Math.floor(restant / 86_400_000);
+  if (jours >= 1) return `dans ${jours} jour${jours > 1 ? 's' : ''}`;
+  const heures = Math.floor(restant / 3_600_000);
+  if (heures >= 1) return `dans ${heures} h`;
+  return `dans ${Math.max(1, Math.ceil(restant / 60_000))} min`;
 }

@@ -20,12 +20,11 @@ import type { DonneesInscription } from '../../types';
 
 const { width } = Dimensions.get('window');
 
-const TYPES_COMPTE = [
-  { valeur: 'Usager',       icone: 'person-outline',      desc: 'Accès aux services de base' },
-  { valeur: 'Membre',       icone: 'people-outline',       desc: 'Membre actif avec dividendes' },
-  { valeur: 'Entreprise',   icone: 'business-outline',     desc: 'Compte professionnel' },
-  { valeur: 'Association',  icone: 'ribbon-outline',       desc: 'GIC, coopérative, ONG' },
-] as const;
+// Tout nouveau sociétaire est inscrit comme Usager — ce n'est pas un choix
+// à l'inscription. Il devient Membre à part entière en versant 14 000 FCFA
+// de parts sociales (par petits versements de 1 000 FCFA depuis l'app), et
+// un compte Entreprise ou Association s'ouvre séparément depuis l'écran
+// d'ouverture de compte : ce ne sont pas des profils d'inscription.
 
 function formaterTelephone(v: string): string {
   const c = v.replace(/\D/g, '').slice(0, 9);
@@ -156,7 +155,7 @@ export default function EcranInscription() {
       if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) e.email = 'Adresse email invalide';
     }
     if (etape === 3) {
-      if (!donnees.agenceCode) e.agenceCode = 'Choisissez votre agence MoneyLand';
+      if (!donnees.agenceCode) e.agenceCode = 'Choisissez votre agence MyMOFI';
     }
     setErreurs(e);
     return Object.keys(e).length === 0;
@@ -200,13 +199,13 @@ export default function EcranInscription() {
           </TouchableOpacity>
           <View style={s.enteteTextes}>
             <Text style={s.enteteTitreGradient}>Créer un compte</Text>
-            <Text style={s.enteteEtapeGradient}>Bienvenue sur Moneyland</Text>
+            <Text style={s.enteteEtapeGradient}>Bienvenue sur MyMOFI</Text>
           </View>
           <View style={{ width: 40 }} />
         </LinearGradient>
 
         <ScrollView contentContainerStyle={s.scrollContenu} showsVerticalScrollIndicator={false}>
-          <Text style={s.titreSection}>Avez-vous déjà un compte bancaire Moneyland ?</Text>
+          <Text style={s.titreSection}>Avez-vous déjà un compte bancaire MyMOFI ?</Text>
           <Text style={s.sousTitreSection}>
             Si vous êtes déjà client, vous pouvez relier votre compte existant.
           </Text>
@@ -439,7 +438,7 @@ export default function EcranInscription() {
                 </View>
                 <View style={s.exInfoRib}>
                   <Ionicons name="information-circle-outline" size={15} color={C.primaire} />
-                  <Text style={s.exInfoRibTxt}>Ces informations figurent sur votre relevé de compte ou carnet bancaire Moneyland.</Text>
+                  <Text style={s.exInfoRibTxt}>Ces informations figurent sur votre relevé de compte ou carnet bancaire MyMOFI.</Text>
                 </View>
 
                 <View style={s.rangeeChamps}>
@@ -617,29 +616,33 @@ export default function EcranInscription() {
 
           {etape === 4 && (
             <View>
-              <Text style={s.titreSection}>Type de compte</Text>
-              <Text style={s.sousTitreSection}>Sélectionnez votre profil d'adhésion à Moneyland</Text>
+              <Text style={s.titreSection}>Votre profil MyMOFI</Text>
+              <Text style={s.sousTitreSection}>Voici ce qui vous attend à l'inscription</Text>
 
-              <View style={s.typesGrille}>
-                {TYPES_COMPTE.map(type => {
-                  const selectionne = donnees.typeCompte === type.valeur;
-                  return (
-                    <TouchableOpacity key={type.valeur}
-                      style={[s.typeCard, selectionne && s.typeCardSelectionne]}
-                      onPress={() => setChamp('typeCompte', type.valeur)} activeOpacity={0.8}>
-                      <View style={[s.typeIconeConteneur, selectionne && s.typeIconeContSelectionne]}>
-                        <Ionicons name={type.icone} size={28} color={selectionne ? '#fff' : C.primaire} />
-                      </View>
-                      <Text style={[s.typeNom, selectionne && { color: C.primaire }]}>{type.valeur}</Text>
-                      <Text style={s.typeDesc}>{type.desc}</Text>
-                      {selectionne && (
-                        <View style={s.typeCoche}>
-                          <Ionicons name="checkmark-circle" size={20} color={C.primaire} />
-                        </View>
-                      )}
-                    </TouchableOpacity>
-                  );
-                })}
+              <View style={s.typeInfoCarte}>
+                <View style={s.typeInfoIcone}>
+                  <Ionicons name="person-outline" size={26} color={C.primaire} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.typeInfoTitre}>Vous êtes inscrit(e) comme Usager</Text>
+                  <Text style={s.typeInfoTexte}>
+                    Un usager accède aux services de base : comptes, dépôts, retraits, crédits.
+                  </Text>
+                </View>
+              </View>
+
+              <View style={s.typeInfoCarte}>
+                <View style={s.typeInfoIcone}>
+                  <Ionicons name="people-outline" size={26} color={C.primaire} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.typeInfoTitre}>Devenir Membre</Text>
+                  <Text style={s.typeInfoTexte}>
+                    En versant 14 000 FCFA de parts sociales (par petits versements de 1 000 FCFA
+                    depuis l'application), vous devenez membre à part entière : dividendes et
+                    participation à la gestion de votre microfinance.
+                  </Text>
+                </View>
               </View>
 
               <View style={s.resumeConteneur}>
@@ -663,8 +666,8 @@ export default function EcranInscription() {
                   </Text>
                 </View>
                 <View style={s.resumeLigne}>
-                  <Text style={s.resumeLabel}>Type</Text>
-                  <Text style={[s.resumeValeur, { color: C.primaire, fontWeight: '700' }]}>{donnees.typeCompte}</Text>
+                  <Text style={s.resumeLabel}>Profil</Text>
+                  <Text style={[s.resumeValeur, { color: C.primaire, fontWeight: '700' }]}>Usager</Text>
                 </View>
               </View>
             </View>
@@ -765,21 +768,16 @@ function creerStyles(C: PaletteTheme) {
     forceBarre: { flex: 1, height: 4, borderRadius: 2, backgroundColor: gris200 },
     forceTexte: { fontSize: 12, color: gris600, marginLeft: 4, width: 40 },
 
-    typesGrille: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 24 },
-    typeCard: {
-      width: (width - 60) / 2, borderRadius: 18, padding: 16,
-      borderWidth: 1, borderColor: gris200, backgroundColor: blanc,
-      alignItems: 'center', position: 'relative',
+    typeInfoCarte: {
+      flexDirection: 'row', gap: 12, borderRadius: 18, padding: 14,
+      borderWidth: 1, borderColor: gris200, backgroundColor: blanc, marginBottom: 12,
     },
-    typeCardSelectionne: { borderColor: vert, backgroundColor: vert + '08' },
-    typeIconeConteneur: {
-      width: 52, height: 52, borderRadius: 26,
-      backgroundColor: vert + '10', justifyContent: 'center', alignItems: 'center', marginBottom: 10,
+    typeInfoIcone: {
+      width: 44, height: 44, borderRadius: 22,
+      backgroundColor: vert + '10', justifyContent: 'center', alignItems: 'center',
     },
-    typeIconeContSelectionne: { backgroundColor: vert },
-    typeNom: { fontSize: 14, fontWeight: '700', color: noir, marginBottom: 4, textAlign: 'center' },
-    typeDesc: { fontSize: 11, color: gris600, textAlign: 'center', lineHeight: 16 },
-    typeCoche: { position: 'absolute', top: 10, right: 10 },
+    typeInfoTitre: { fontSize: 14, fontWeight: '700', color: noir, marginBottom: 3 },
+    typeInfoTexte: { fontSize: 12, color: gris600, lineHeight: 17 },
 
     resumeConteneur: {
       borderRadius: 18, backgroundColor: gris50,

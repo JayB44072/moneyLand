@@ -8,6 +8,7 @@ export interface MembreMoneylandTrouve {
   telephone: string;
   avatar?: string;
   numeroSocietaire: string;
+  compteActifId?: string | null;
 }
 
 function normaliserTel(tel: string): string {
@@ -46,6 +47,7 @@ export async function rechercherMembreMoneyland(
       nom: res.donnees.nom,
       telephone: res.donnees.telephone,
       numeroSocietaire: res.donnees.numeroSocietaire,
+      compteActifId: res.donnees.compteActifId,
     },
   };
 }

@@ -1,7 +1,7 @@
 import React, { useState, useCallback } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity, Dimensions,
-  Alert, TextInput, KeyboardAvoidingView, Platform,
+  Alert, TextInput, KeyboardAvoidingView, Platform, ActivityIndicator,
 } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,12 +12,16 @@ import { DegradeVert } from '../../constants/couleurs';
 import { useTheme, PaletteTheme } from '../../contexts/ThemeContext';
 import { useLangue } from '../../contexts/LangueContext';
 import { formatMonnaie, formatMontantCourt } from '../../utils/formatMonnaie';
+import ActionsEnTete from '../../components/ActionsEnTete';
 import { obtenirEpargnes, creerEpargne } from '../../services/serviceEpargne';
+import { obtenirComptes } from '../../services/serviceComptes';
 import {
-  obtenirGroupes, togglerCotisation, supprimerGroupe, tourActuel,
+  obtenirTontines, obtenirInvitations, delaiRestant, type TontineVue,
 } from '../../services/serviceTontine';
+import type { InvitationTontineApi } from '../../services/api/endpoints';
 import SkeletonEpargne from '../../components/skeletons/SkeletonEpargne';
-import type { PlanEpargne, GroupeTontine, MembreTontine } from '../../types';
+import { useCapacites } from '../../hooks/useCapacites';
+import type { PlanEpargne } from '../../types';
 
 const { width } = Dimensions.get('window');
 const DUREES_RAPIDES = [3, 6, 12, 24];
@@ -147,6 +151,7 @@ export default function EcranEpargne() {
   const insets = useSafeAreaInsets();
   const { C } = useTheme();
   const { t } = useLangue();
+  const capacites = useCapacites();
   const [epargnes, setEpargnes] = useState<PlanEpargne[]>([]);
   const [detail, setDetail] = useState<PlanEpargne | null>(null);
   const [vue, setVue] = useState<Vue>('liste');
@@ -175,7 +180,12 @@ export default function EcranEpargne() {
 
   async function creerPlan(type: TypeEpargne, options?: { dureeMois?: number; objectif?: number }) {
     try {
-      const nouveau = await creerEpargne(type, options);
+      const comptesActifs = (await obtenirComptes()).filter(c => c.statut === 'actif');
+      if (comptesActifs.length === 0) {
+        Alert.alert('Aucun compte actif', "Ouvrez d'abord un compte pour créer un plan d'épargne.");
+        return;
+      }
+      const nouveau = await creerEpargne(type, { ...options, compteId: comptesActifs[0].id });
       setEpargnes(prev => [...prev, nouveau]);
       setVue('liste');
       setTypeChoisi(null);
@@ -577,9 +587,7 @@ export default function EcranEpargne() {
     <View style={[s.conteneur, { paddingTop: insets.top }]}>
       <View style={s.header}>
         <Text style={s.headerTitre}>{t('epargne.titre')}</Text>
-        <TouchableOpacity hitSlop={10} onPress={() => router.push('/notifications')}>
-          <Ionicons name="notifications-outline" size={22} color={C.texte} />
-        </TouchableOpacity>
+        <ActionsEnTete couleur={C.texte} />
       </View>
 
       <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120 }}>
@@ -701,8 +709,23 @@ export default function EcranEpargne() {
 
         {/* Bouton nouvelle épargne */}
         <View style={{ paddingHorizontal: 16, marginTop: 4 }}>
-          <TouchableOpacity style={s.nouvBtn} onPress={() => setVue('choisirType')} activeOpacity={0.85}>
-            <Ionicons name="add-circle-outline" size={20} color="#fff" />
+          <TouchableOpacity
+            style={[s.nouvBtn, !capacites.peutOperer && { opacity: 0.45 }]}
+            onPress={() => {
+              if (!capacites.peutOperer) {
+                const gel = capacites.motifGel;
+                Alert.alert(gel?.titre ?? 'Indisponible', gel?.message ?? '');
+                return;
+              }
+              setVue('choisirType');
+            }}
+            activeOpacity={capacites.peutOperer ? 0.85 : 1}
+          >
+            <Ionicons
+              name={capacites.peutOperer ? 'add-circle-outline' : 'lock-closed-outline'}
+              size={20}
+              color="#fff"
+            />
             <Text style={s.nouvBtnTxt}>{t('epargne.nouvelle')}</Text>
           </TouchableOpacity>
         </View>
@@ -720,167 +743,158 @@ export default function EcranEpargne() {
 // TONTINE
 // ══════════════════════════════════════════════
 
+/**
+ * Tontines du sociétaire, dans l'écran Épargne.
+ *
+ * La section reste volontairement sommaire : elle annonce l'état de chaque
+ * groupe et renvoie à l'écran dédié. Y loger la cotisation obligerait à
+ * dupliquer les règles — qui peut payer, sur quel compte, à quelle échéance —
+ * dans deux endroits qui divergeraient au premier correctif.
+ */
 function TontineSection() {
-  const router = useRouter();
   const { C } = useTheme();
+  const router = useRouter();
   const s = React.useMemo(() => creerStyles(C), [C]);
-  const tS = React.useMemo(() => creerTS(C), [C]);
-  const [groupe, setGroupe] = useState<GroupeTontine | null>(null);
-  const [chargement, setChargement] = useState(false);
+  const capacites = useCapacites();
+
+  const [tontines, setTontines] = useState<TontineVue[]>([]);
+  const [invitations, setInvitations] = useState<InvitationTontineApi[]>([]);
+  const [chargement, setChargement] = useState(true);
 
   useFocusEffect(useCallback(() => {
-    async function charger() {
-      const groupes = await obtenirGroupes();
-      setGroupe(groupes.find(g => !g.termine) ?? groupes[groupes.length - 1] ?? null);
-    }
-    charger();
+    let actif = true;
+    Promise.all([obtenirTontines(), obtenirInvitations()]).then(([ts, invs]) => {
+      if (!actif) return;
+      setTontines(ts);
+      setInvitations(invs);
+      setChargement(false);
+    });
+    return () => { actif = false; };
   }, []));
 
-  async function rafraichir() {
-    const groupes = await obtenirGroupes();
-    setGroupe(groupes.find(g => !g.termine) ?? groupes[groupes.length - 1] ?? null);
+  if (chargement) {
+    return <ActivityIndicator style={{ paddingVertical: 24 }} color={C.primaire} />;
   }
-
-  async function executerToggle(membreId: string) {
-    if (!groupe) return;
-    setChargement(true);
-    try {
-      await togglerCotisation({ groupeId: groupe.id, membreId });
-      await rafraichir();
-    } catch (e: any) {
-      Alert.alert('Erreur', e.message || 'Action impossible.');
-    } finally {
-      setChargement(false);
-    }
-  }
-
-  function gererToggle(membre: MembreTontine, dejaPayee: boolean) {
-    if (membre.estMoi && !dejaPayee && groupe) {
-      Alert.alert(
-        'Confirmer la cotisation',
-        `Débiter ${groupe.montantCotisation.toLocaleString('fr-FR')} FCFA de votre compte pour cette tontine ?`,
-        [{ text: 'Annuler', style: 'cancel' }, { text: 'Confirmer', onPress: () => executerToggle(membre.id) }]
-      );
-      return;
-    }
-    executerToggle(membre.id);
-  }
-
-  function gererSuppression() {
-    if (!groupe) return;
-    Alert.alert('Supprimer la tontine', `Voulez-vous vraiment supprimer "${groupe.nom}" ?`, [
-      { text: 'Annuler', style: 'cancel' },
-      { text: 'Supprimer', style: 'destructive', onPress: async () => { await supprimerGroupe(groupe.id); setGroupe(null); } },
-    ]);
-  }
-
-  if (!groupe) {
-    return (
-      <View style={s.tontineVide}>
-        <View style={tS.videIcone}>
-          <Ionicons name="people-outline" size={28} color={C.primaire} />
-        </View>
-        <Text style={s.videTexte}>Aucune tontine en cours</Text>
-        <Text style={s.videSous}>
-          Créez un groupe de cotisation à tour de rôle — chacun reçoit le pot commun une fois par cycle.
-        </Text>
-        <TouchableOpacity style={s.tontineBtn} onPress={() => router.push('/creation-tontine')}>
-          <Text style={s.tontineBtnTxt}>Créer une tontine</Text>
-        </TouchableOpacity>
-      </View>
-    );
-  }
-
-  const tour = tourActuel(groupe);
-  const pot = groupe.montantCotisation * groupe.membres.length;
-  const beneficiaire = tour ? groupe.membres.find(m => m.id === tour.beneficiaireId) : undefined;
-  const toursTermines = groupe.tours.filter(tt => tt.dateVersement).slice().reverse();
 
   return (
     <View>
-      {groupe.termine && (
-        <View style={tS.termineBox}>
-          <Ionicons name="checkmark-circle" size={18} color={C.primaire} />
-          <Text style={tS.termineTxt}>Cycle terminé — tous les membres ont reçu leur pot.</Text>
-        </View>
-      )}
-
-      <View style={tS.enteteCard}>
-        <View style={{ flex: 1 }}>
-          <Text style={tS.nomGroupe}>{groupe.nom}</Text>
-          <Text style={tS.sousInfo}>
-            {groupe.montantCotisation.toLocaleString('fr-FR')} FCFA / membre · {groupe.frequence} · {groupe.membres.length} membres
-          </Text>
-        </View>
-        <TouchableOpacity onPress={gererSuppression} hitSlop={10}>
-          <Ionicons name="trash-outline" size={19} color={C.texteFaible} />
+      {/* Une invitation appelle une décision : elle passe avant le reste. */}
+      {invitations.length > 0 && (
+        <TouchableOpacity
+          style={s.tontineInvit}
+          activeOpacity={0.85}
+          onPress={() => router.push('/tontine-invitation')}
+        >
+          <View style={s.tontineInvitIcone}>
+            <Ionicons name="mail-unread-outline" size={19} color="#c2410c" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={s.tontineInvitTitre}>
+              {invitations.length} invitation{invitations.length > 1 ? 's' : ''} à traiter
+            </Text>
+            <Text style={s.tontineInvitSous}>
+              Lisez les clauses et répondez avant l'échéance.
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color="#c2410c" />
         </TouchableOpacity>
-      </View>
-
-      {tour && beneficiaire && (
-        <>
-          <View style={tS.tourCard}>
-            <Text style={tS.tourLabel}>Tour {tour.numero} / {groupe.membres.length}</Text>
-            <Text style={tS.potMontant}>{pot.toLocaleString('fr-FR')} FCFA</Text>
-            <Text style={tS.potSousLabel}>Pot total de ce tour</Text>
-            <View style={tS.beneficiaireBox}>
-              <Ionicons name="gift-outline" size={16} color={C.primaire} />
-              <Text style={tS.beneficiaireTxt}>
-                Bénéficiaire : <Text style={{ fontWeight: '800' }}>{beneficiaire.estMoi ? 'Vous' : beneficiaire.nom}</Text>
-              </Text>
-            </View>
-            <View style={tS.progressionFond}>
-              <View style={[tS.progressionBarre, { width: `${(tour.membresPayes.length / groupe.membres.length) * 100}%` as any }]} />
-            </View>
-            <Text style={tS.progressionTxt}>{tour.membresPayes.length}/{groupe.membres.length} membres ont cotisé</Text>
-          </View>
-
-          <Text style={s.cotisationsTitre}>Cotisations de ce tour</Text>
-          <View style={tS.membresListe}>
-            {groupe.membres.map(m => {
-              const paye = tour.membresPayes.includes(m.id);
-              return (
-                <TouchableOpacity key={m.id} style={tS.membreLigne} disabled={chargement}
-                  onPress={() => gererToggle(m, paye)} activeOpacity={0.7}>
-                  <View style={[tS.checkbox, paye && tS.checkboxCoche]}>
-                    {paye && <Ionicons name="checkmark" size={14} color="#fff" />}
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={tS.membreNom}>{m.estMoi ? 'Vous' : m.nom}</Text>
-                    {m.id === tour.beneficiaireId && <Text style={tS.membreBadgeBenef}>Bénéficiaire de ce tour</Text>}
-                  </View>
-                  <Text style={[tS.membreStatut, paye && { color: C.primaire }]}>
-                    {paye ? 'Payé' : 'En attente'}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        </>
       )}
 
-      {toursTermines.length > 0 && (
-        <>
-          <Text style={s.cotisationsTitre}>Historique des tours</Text>
-          <View style={[tS.membresListe, { marginBottom: 8 }]}>
-            {toursTermines.map(tt => {
-              const benef = groupe.membres.find(m => m.id === tt.beneficiaireId);
-              return (
-                <View key={tt.numero} style={tS.historiqueLigne}>
-                  <Ionicons name="checkmark-circle-outline" size={18} color={C.primaire} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={tS.historiqueNom}>Tour {tt.numero} — {benef?.estMoi ? 'Vous' : benef?.nom}</Text>
-                    <Text style={tS.historiqueDate}>
-                      {new Date(tt.dateVersement!).toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' })}
-                    </Text>
-                  </View>
-                  <Text style={tS.historiqueMontant}>{pot.toLocaleString('fr-FR')} FCFA</Text>
+      {tontines.map(t => {
+        const attente = t.statut === 'en_attente';
+        const terminee = t.statut === 'terminee';
+        const progression = t.nombreMembres > 0
+          ? Math.min(100, Math.round((t.tourActuel / t.nombreMembres) * 100))
+          : 0;
+
+        return (
+          <TouchableOpacity
+            key={t.id}
+            style={s.tontineCarte}
+            activeOpacity={0.85}
+            onPress={() => router.push({ pathname: '/tontine-detail', params: { id: t.id } })}
+          >
+            <View style={s.tontineHaut}>
+              <View style={s.tontineIcone}>
+                <Ionicons name="people" size={19} color={C.primaire} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={s.tontineNom}>{t.nom}</Text>
+                <Text style={s.tontineSous}>
+                  {t.frequence === 'hebdo' ? 'Hebdomadaire' : 'Mensuelle'}
+                  {' · '}{formatMonnaie(t.mise)}
+                </Text>
+              </View>
+              {t.statut === 'active' && !t.aCotiseCeTour && (
+                <View style={s.tontinePuceDue}>
+                  <Text style={s.tontinePuceDueTxt}>À payer</Text>
                 </View>
-              );
-            })}
-          </View>
-        </>
+              )}
+              {t.statut === 'active' && t.aCotiseCeTour && (
+                <View style={s.tontinePucePaye}>
+                  <Text style={s.tontinePucePayeTxt}>À jour</Text>
+                </View>
+              )}
+            </View>
+
+            {attente ? (
+              <Text style={s.tontineEtat}>
+                En attente des réponses — démarre {delaiRestant(t.invitationsJusqua)}
+              </Text>
+            ) : terminee ? (
+              <Text style={s.tontineEtat}>Cycle terminé</Text>
+            ) : (
+              <>
+                <View style={s.tontineBarreRangee}>
+                  <Text style={s.tontineBarreLabel}>
+                    Tour {t.tourActuel}/{t.nombreMembres}
+                  </Text>
+                  <Text style={s.tontineBarrePct}>
+                    {t.membresAJour.length}/{t.nombreMembres} ont cotisé
+                  </Text>
+                </View>
+                <View style={s.tontineBarreFond}>
+                  <View style={[s.tontineBarrePleine, { width: `${progression}%` }]} />
+                </View>
+                <Text style={s.tontineEcheance}>
+                  Versement au bénéficiaire {delaiRestant(t.echeanceTour)}
+                </Text>
+              </>
+            )}
+          </TouchableOpacity>
+        );
+      })}
+
+      {tontines.length === 0 && invitations.length === 0 && (
+        <View style={s.tontineVide}>
+          <Ionicons name="people-outline" size={34} color={C.texteFaible} />
+          <Text style={s.tontineVideTxt}>Vous ne participez à aucune tontine.</Text>
+        </View>
       )}
+
+      {/* Creer une tontine engage des versements recurrents : sans compte
+          actif, il n'y a rien a debiter, et le groupe se casserait au premier
+          tour. Le serveur exige d'ailleurs un compte cheque actif pour
+          chaque membre — autant le dire avant la saisie. */}
+      <TouchableOpacity
+        style={[s.tontineNouvelle, !capacites.peutOperer && { opacity: 0.45 }]}
+        activeOpacity={capacites.peutOperer ? 0.85 : 1}
+        onPress={() => {
+          if (!capacites.peutOperer) {
+            const gel = capacites.motifGel;
+            Alert.alert(gel?.titre ?? 'Indisponible', gel?.message ?? '');
+            return;
+          }
+          router.push('/creation-tontine');
+        }}
+      >
+        <Ionicons
+          name={capacites.peutOperer ? 'add-circle-outline' : 'lock-closed-outline'}
+          size={17}
+          color={C.primaire}
+        />
+        <Text style={s.tontineNouvelleTxt}>Créer une tontine</Text>
+      </TouchableOpacity>
     </View>
   );
 }
@@ -954,7 +968,6 @@ function creerStyles(C: PaletteTheme) {
     },
     nouvBtnTxt: { color: '#fff', fontSize: 15, fontWeight: '700' },
 
-    tontineVide: { alignItems: 'center', paddingVertical: 30, paddingHorizontal: 16 },
     tontineBtn: { backgroundColor: C.primaire, paddingHorizontal: 20, paddingVertical: 11, borderRadius: 10, marginTop: 10 },
     tontineBtnTxt: { color: '#fff', fontWeight: '700', fontSize: 13 },
 
@@ -1067,6 +1080,64 @@ function creerStyles(C: PaletteTheme) {
     histoIconBox: { width: 36, height: 36, borderRadius: 10, backgroundColor: C.primaire + '22', justifyContent: 'center', alignItems: 'center' },
     histoMois: { flex: 1, fontSize: 13, fontWeight: '600', color: C.texte },
     histoMontant: { fontSize: 13, fontWeight: '800', color: C.primaire },
+
+    // ── Tontines ──
+    tontineInvit: {
+      flexDirection: 'row', alignItems: 'center', gap: 11,
+      backgroundColor: '#fff7ed', borderRadius: 14, padding: 13, marginBottom: 10,
+      borderWidth: 1.5, borderColor: '#fed7aa',
+    },
+    tontineInvitIcone: {
+      width: 38, height: 38, borderRadius: 19, backgroundColor: '#ffedd5',
+      justifyContent: 'center', alignItems: 'center',
+    },
+    tontineInvitTitre: { fontSize: 13.5, fontWeight: '800', color: '#9a3412' },
+    tontineInvitSous: { fontSize: 11.5, color: '#c2410c', marginTop: 2 },
+
+    tontineCarte: {
+      backgroundColor: C.surface, borderRadius: 14, padding: 14, marginBottom: 10,
+      borderWidth: 1, borderColor: C.bordure,
+    },
+    tontineHaut: { flexDirection: 'row', alignItems: 'center', gap: 11 },
+    tontineIcone: {
+      width: 38, height: 38, borderRadius: 19, backgroundColor: C.primaire + '18',
+      justifyContent: 'center', alignItems: 'center',
+    },
+    tontineNom: { fontSize: 14, fontWeight: '800', color: C.texte },
+    tontineSous: { fontSize: 11.5, color: C.texteFaible, marginTop: 2 },
+    tontinePuceDue: {
+      backgroundColor: '#fee2e2', borderRadius: 99,
+      paddingHorizontal: 9, paddingVertical: 4,
+    },
+    tontinePuceDueTxt: { fontSize: 10, fontWeight: '800', color: '#b91c1c' },
+    tontinePucePaye: {
+      backgroundColor: '#d1fae5', borderRadius: 99,
+      paddingHorizontal: 9, paddingVertical: 4,
+    },
+    tontinePucePayeTxt: { fontSize: 10, fontWeight: '800', color: '#047857' },
+    tontineEtat: { fontSize: 12, color: C.texteSecondaire, marginTop: 10 },
+    tontineBarreRangee: {
+      flexDirection: 'row', justifyContent: 'space-between',
+      alignItems: 'center', marginTop: 12, marginBottom: 5,
+    },
+    tontineBarreLabel: { fontSize: 11.5, color: C.texteSecondaire, fontWeight: '600' },
+    tontineBarrePct: { fontSize: 11.5, color: C.texteFaible },
+    tontineBarreFond: {
+      height: 7, borderRadius: 99, backgroundColor: C.surface2, overflow: 'hidden',
+    },
+    tontineBarrePleine: { height: '100%', borderRadius: 99, backgroundColor: C.primaire },
+    tontineEcheance: { fontSize: 11, color: C.texteFaible, marginTop: 7 },
+
+    tontineVide: { alignItems: 'center', gap: 8, paddingVertical: 26 },
+    tontineVideTxt: { fontSize: 12.5, color: C.texteFaible },
+
+    tontineNouvelle: {
+      flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7,
+      paddingVertical: 12, borderRadius: 12,
+      borderWidth: 1.5, borderColor: C.primaire + '55', borderStyle: 'dashed',
+      marginTop: 4,
+    },
+    tontineNouvelleTxt: { fontSize: 13, fontWeight: '700', color: C.primaire },
   });
 }
 

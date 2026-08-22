@@ -1,64 +1,102 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { PlanEpargne } from '../types';
-import { cotisationsApi } from './api/endpoints';
+import { cotisationsApi, transactionsApi } from './api/endpoints';
 import { clientIdCourant } from './api/session';
-import { enregistrerMouvementCompte } from './serviceComptes';
 import { envoyerNotifLocale } from './serviceNotifications';
 
-const CLE = '@ml_epargnes';
+/**
+ * Épargne — câblée sur le vrai backend (service Cotisations).
+ *
+ * Le plan et son solde vivent en base, pas sur le téléphone : un client qui
+ * change d'appareil ou réinstalle l'application doit retrouver son épargne
+ * intacte. Un dépôt/retrait épargne bouge aussi le compte bancaire lié — les
+ * deux soldes doivent rester cohérents l'un avec l'autre.
+ */
+
+type TypeBackend = 'classique' | 'a_terme';
+
+function versTypeBackend(type: PlanEpargne['type']): TypeBackend {
+  return type === 'À Terme' ? 'a_terme' : 'classique';
+}
+
+function versTypeMobile(type: string): PlanEpargne['type'] {
+  return type === 'a_terme' ? 'À Terme' : 'Classique';
+}
+
+interface OperationBrute {
+  type: 'depot' | 'retrait';
+  montant: number | string;
+  soldeApres: number | string;
+  createdAt: string;
+}
+
+interface PlanBrut {
+  id: string;
+  type: string;
+  tauxInteret: number | string;
+  montantObjectif: number | string | null;
+  dateEcheance: string | null;
+  createdAt: string;
+  operations?: OperationBrute[];
+}
+
+function versPlanMobile(brut: PlanBrut, solde: number): PlanEpargne {
+  return {
+    id: brut.id,
+    type: versTypeMobile(brut.type),
+    solde,
+    objectif: brut.montantObjectif != null ? Number(brut.montantObjectif) : undefined,
+    tauxRendement: Number(brut.tauxInteret),
+    dateDebut: brut.createdAt,
+    dateEcheance: brut.dateEcheance ?? undefined,
+    historique: (brut.operations ?? []).slice().reverse().map(op => ({
+      mois: new Date(op.createdAt).toLocaleDateString('fr-FR', { month: 'short', year: '2-digit' }),
+      montant: Number(op.soldeApres),
+    })),
+  };
+}
 
 // ─── Lecture ──────────────────────────────────────────────────
 
 export async function obtenirEpargnes(): Promise<PlanEpargne[]> {
   const clientId = await clientIdCourant();
-  if (clientId) {
-    const res = await cotisationsApi.mesEpargnes(clientId);
-    if (res.succes) {
-      const plans = (res.donnees as PlanEpargne[]);
-      await AsyncStorage.setItem(CLE, JSON.stringify(plans));
-      return plans;
-    }
-  }
-  const json = await AsyncStorage.getItem(CLE);
-  return json ? (JSON.parse(json) as PlanEpargne[]) : [];
+  if (!clientId) return [];
+
+  const res = await cotisationsApi.mesEpargnes(clientId);
+  if (!res.succes) return [];
+
+  const plans = res.donnees as PlanBrut[];
+  return plans.map(p => {
+    const dernier = p.operations?.[0];
+    const solde = dernier ? Number(dernier.soldeApres) : 0;
+    return versPlanMobile(p, solde);
+  });
 }
 
 // ─── Création ─────────────────────────────────────────────────
 
 export async function creerEpargne(
   type: PlanEpargne['type'],
-  options?: { dureeMois?: number; objectif?: number },
+  options?: { dureeMois?: number; objectif?: number; compteId?: string },
 ): Promise<PlanEpargne> {
-  const taux = type === 'À Terme' ? 8 : 5;
-  const maintenant = new Date();
-
-  let dateEcheance: string | undefined;
-  if (type === 'À Terme') {
-    const duree = options?.dureeMois && options.dureeMois > 0 ? options.dureeMois : 12;
-    const echeance = new Date(maintenant);
-    echeance.setMonth(echeance.getMonth() + duree);
-    dateEcheance = echeance.toISOString();
-  }
+  const clientId = await clientIdCourant();
+  if (!clientId) throw new Error('Session expirée, reconnectez-vous.');
+  if (!options?.compteId) throw new Error("Un compte doit être rattaché au plan d'épargne.");
 
   const existants = await obtenirEpargnes();
   if (existants.some(e => e.type === type)) {
     throw new Error(`Vous avez déjà un plan d'épargne ${type}.`);
   }
 
-  const plan: PlanEpargne = {
-    id: `epg-${Date.now()}`,
-    type,
-    solde: 0,
-    objectif: options?.objectif,
-    tauxRendement: taux,
-    dateDebut: maintenant.toISOString(),
-    dateEcheance,
-    derniereMiseAJourInterets: maintenant.toISOString(),
-    historique: [{ mois: 'Début', montant: 0 }],
-  };
+  const res = await cotisationsApi.creerPlanEpargne({
+    clientId,
+    compteId: options.compteId,
+    type: versTypeBackend(type),
+    montantObjectif: options?.objectif,
+    dureeMois: type === 'À Terme' ? (options?.dureeMois && options.dureeMois > 0 ? options.dureeMois : 12) : undefined,
+  });
+  if (!res.succes) throw new Error(res.erreur);
 
-  await AsyncStorage.setItem(CLE, JSON.stringify([...existants, plan]));
-  return plan;
+  return versPlanMobile(res.donnees as PlanBrut, 0);
 }
 
 // ─── Dépôt ────────────────────────────────────────────────────
@@ -68,27 +106,44 @@ export async function effectuerDepotEpargne(params: {
   montant: number;
   compteId: string;
 }): Promise<{ succes: boolean }> {
-  const epargnes = await obtenirEpargnes();
-  const idx = epargnes.findIndex(e => e.id === params.epargneId);
-  if (idx === -1) throw new Error("Plan d'épargne introuvable");
-
-  await enregistrerMouvementCompte({
+  // Le compte est débité d'abord. Une mise en file (horsLigne) n'est pas un
+  // échec confirmé : le débit peut avoir lieu plus tard sans qu'on le sache
+  // ici, donc on refuse l'enchaînement plutôt que de créditer l'épargne avant
+  // que l'argent ait réellement quitté le compte.
+  const debit = await transactionsApi.retrait({
     compteId: params.compteId,
-    libelle: `Dépôt épargne ${epargnes[idx].type}`,
     montant: params.montant,
-    sens: 'sortant',
+    description: 'Dépôt vers épargne',
   });
+  if (!debit.succes) {
+    throw new Error(debit.horsLigne
+      ? 'Pas de connexion : réessayez le dépôt quand le réseau sera revenu.'
+      : debit.erreur);
+  }
 
-  epargnes[idx].solde += params.montant;
-  epargnes[idx].historique.push({
-    mois: new Date().toLocaleDateString('fr-FR', { month: 'short', year: '2-digit' }),
-    montant: epargnes[idx].solde,
+  const operation = await cotisationsApi.operationEpargne(params.epargneId, {
+    type: 'depot',
+    montant: params.montant,
   });
+  if (!operation.succes) {
+    if (operation.horsLigne) {
+      throw new Error(
+        'Pas de connexion : votre dépôt est en file d\'attente et partira au retour du réseau.',
+      );
+    }
+    // Échec confirmé après un débit confirmé : restituer le compte plutôt
+    // que de laisser l'argent bloqué entre les deux services.
+    await transactionsApi.depot({
+      compteId: params.compteId,
+      montant: params.montant,
+      description: 'Annulation — dépôt épargne échoué',
+    });
+    throw new Error(operation.erreur);
+  }
 
-  await AsyncStorage.setItem(CLE, JSON.stringify(epargnes));
   await envoyerNotifLocale({
-    titre: 'Épargne alimentée ✅',
-    message: `+${params.montant.toLocaleString('fr-FR')} FCFA — Épargne ${epargnes[idx].type}`,
+    titre: 'Épargne alimentée',
+    message: `+${params.montant.toLocaleString('fr-FR')} FCFA`,
     canal: 'transactions',
   });
   return { succes: true };
@@ -101,36 +156,26 @@ export async function effectuerRetraitEpargne(params: {
   montant: number;
   compteId: string;
 }): Promise<{ succes: boolean }> {
-  const epargnes = await obtenirEpargnes();
-  const idx = epargnes.findIndex(e => e.id === params.epargneId);
-  if (idx === -1) throw new Error("Plan d'épargne introuvable");
-
-  const plan = epargnes[idx];
-  if (plan.type === 'À Terme' && plan.dateEcheance && new Date() < new Date(plan.dateEcheance)) {
-    const dateFr = new Date(plan.dateEcheance).toLocaleDateString('fr-FR', {
-      day: '2-digit', month: 'long', year: 'numeric',
-    });
-    throw new Error(`Cette épargne à terme est bloquée jusqu'au ${dateFr}.`);
-  }
-  if (plan.solde < params.montant) throw new Error('Solde épargne insuffisant');
-
-  plan.solde -= params.montant;
-  plan.historique.push({
-    mois: new Date().toLocaleDateString('fr-FR', { month: 'short', year: '2-digit' }),
-    montant: plan.solde,
-  });
-  await AsyncStorage.setItem(CLE, JSON.stringify(epargnes));
-
-  await enregistrerMouvementCompte({
-    compteId: params.compteId,
-    libelle: `Retrait épargne ${plan.type}`,
+  const operation = await cotisationsApi.operationEpargne(params.epargneId, {
+    type: 'retrait',
     montant: params.montant,
-    sens: 'entrant',
   });
+  if (!operation.succes) {
+    throw new Error(operation.horsLigne
+      ? 'Pas de connexion : réessayez le retrait quand le réseau sera revenu.'
+      : operation.erreur);
+  }
+
+  const credit = await transactionsApi.depot({
+    compteId: params.compteId,
+    montant: params.montant,
+    description: 'Retrait depuis épargne',
+  });
+  if (!credit.succes && !credit.horsLigne) throw new Error(credit.erreur);
 
   await envoyerNotifLocale({
     titre: 'Retrait épargne effectué',
-    message: `-${params.montant.toLocaleString('fr-FR')} FCFA — Épargne ${plan.type}`,
+    message: `-${params.montant.toLocaleString('fr-FR')} FCFA`,
     canal: 'transactions',
   });
   return { succes: true };

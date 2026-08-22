@@ -12,6 +12,7 @@ import { useLangue } from '../../contexts/LangueContext';
 import ChampSaisie from '../../components/ChampSaisie';
 import BoutonPrincipal from '../../components/BoutonPrincipal';
 import { obtenirComptes, effectuerTransfertCompte } from '../../services/serviceComptes';
+import { rechercherMembreMoneyland } from '../../services/serviceMembresMoneyland';
 import { verifierPIN, pinDefini, stockerPIN } from '../../services/serviceSecurite';
 import { useAuth } from '../../contexts/AuthContext';
 import type { Compte } from '../../types';
@@ -30,12 +31,17 @@ function calculerFrais(montant: number, interne: boolean): number {
   return Math.max(Math.round(montant * FRAIS_EXTERNE), FRAIS_MIN_EXT);
 }
 
-async function rechercherDestinataire(telephone: string, monPropre: string): Promise<{ trouve: boolean; nom?: string }> {
-  await new Promise(r => setTimeout(r, 1200));
-  if (telephone === monPropre) return { trouve: false };
-  const dernier = parseInt(telephone.replace(/\D/g, '').slice(-1), 10);
-  if (dernier % 2 === 0) return { trouve: true, nom: 'Client Moneyland' };
-  return { trouve: false };
+async function rechercherDestinataire(
+  telephone: string,
+): Promise<{ trouve: boolean; nom?: string; compteId?: string }> {
+  const res = await rechercherMembreMoneyland(telephone);
+  if (res.statut !== 'trouve' || !res.membre) return { trouve: false };
+  if (!res.membre.compteActifId) {
+    // Trouvé sur MyMOFI, mais sans compte actif pour recevoir l'argent :
+    // un virement réel n'a nulle part où arriver.
+    return { trouve: false };
+  }
+  return { trouve: true, nom: `${res.membre.prenom} ${res.membre.nom}`, compteId: res.membre.compteActifId };
 }
 
 function formaterTelephone(v: string): string {
@@ -71,6 +77,7 @@ export default function EcranTransfert() {
   const [telephone, setTelephone]       = useState('');
   const [statutDest, setStatutDest]     = useState<StatutDestinataire>('idle');
   const [nomDest, setNomDest]           = useState('');
+  const [compteDestId, setCompteDestId] = useState('');
   const [montant, setMontant]           = useState('');
   const [motif, setMotif]               = useState('');
   const [motifPerso, setMotifPerso]     = useState('');
@@ -83,7 +90,9 @@ export default function EcranTransfert() {
   const s = React.useMemo(() => creerStyles(C), [C]);
 
   useEffect(() => {
-    obtenirComptes().then(c => {
+    // Seuls les comptes actifs peuvent servir de source à un virement.
+    obtenirComptes().then(tous => {
+      const c = tous.filter(x => x.statut === 'actif');
       setComptes(c);
       if (c.length > 0) setCompteId(paramCompteId && c.some(x => x.id === paramCompteId) ? paramCompteId : c[0].id);
     });
@@ -103,25 +112,27 @@ export default function EcranTransfert() {
       return;
     }
     setStatutDest('recherche');
-    rechercherDestinataire(chiffres, monTel).then(res => {
-      if (res.trouve) {
+    rechercherDestinataire(chiffres).then(res => {
+      if (res.trouve && res.compteId) {
         setStatutDest('interne');
-        setNomDest(res.nom ?? 'Client Moneyland');
+        setNomDest(res.nom ?? 'Client MyMOFI');
+        setCompteDestId(res.compteId);
       } else {
         setStatutDest('externe');
         setNomDest('');
+        setCompteDestId('');
       }
     });
   }, [telephone]);
 
   function inviterSMS() {
     const tel = telephone.replace(/\D/g, '');
-    Linking.openURL(`sms:+237${tel}?body=Je t'invite à rejoindre Moneyland Finances ! Télécharge l'application et rejoins-moi.`);
+    Linking.openURL(`sms:+237${tel}?body=Je t'invite à rejoindre MyMOFI ! Télécharge l'application et rejoins-moi.`);
   }
 
   function inviterWhatsApp() {
     const tel = telephone.replace(/\D/g, '');
-    const msg = encodeURIComponent('Je t\'invite à rejoindre Moneyland Finances ! Télécharge l\'application et rejoins-moi.');
+    const msg = encodeURIComponent('Je t\'invite à rejoindre MyMOFI ! Télécharge l\'application et rejoins-moi.');
     Linking.openURL(`whatsapp://send?phone=237${tel}&text=${msg}`);
   }
 
@@ -130,14 +141,20 @@ export default function EcranTransfert() {
     if (chiffres.length < 9) { Alert.alert('Numéro invalide', 'Entrez un numéro à 9 chiffres.'); return; }
     if (statutDest === 'moi') { Alert.alert('Erreur', 'Vous ne pouvez pas vous transférer à vous-même.'); return; }
     if (statutDest === 'recherche') return;
+    if (statutDest === 'externe' || !compteDestId) {
+      Alert.alert(
+        'Destinataire introuvable',
+        "Ce numéro n'est pas sur MyMOFI (ou n'a pas encore de compte actif). Invitez-le plutôt à s'inscrire.",
+      );
+      return;
+    }
     const montantNum = parseInt(montant.replace(/\s/g, ''), 10);
     if (!montant || isNaN(montantNum) || montantNum <= 0) { Alert.alert('Montant requis', 'Veuillez saisir un montant valide.'); return; }
     if (montantNum < 500) { Alert.alert('Montant minimum', 'Le montant minimum est de 500 FCFA.'); return; }
     if (!compteId) { Alert.alert('Aucun compte', "Ouvrez d'abord un compte depuis l'accueil."); return; }
     const compte = comptes.find(c => c.id === compteId);
-    const frais = calculerFrais(montantNum, statutDest === 'interne');
-    if (compte && montantNum + frais > compte.solde) {
-      Alert.alert('Solde insuffisant', `Votre solde (${compte.solde.toLocaleString('fr-FR')} FCFA) ne couvre pas le montant + frais.`);
+    if (compte && montantNum > compte.solde) {
+      Alert.alert('Solde insuffisant', `Votre solde (${compte.solde.toLocaleString('fr-FR')} FCFA) ne couvre pas ce montant.`);
       return;
     }
     setEtape('recapitulatif');
@@ -159,12 +176,13 @@ export default function EcranTransfert() {
         await stockerPIN(pin);
         setAPIN(true);
       }
-      await new Promise(r => setTimeout(r, 800));
+      if (!compteDestId) throw new Error('Destinataire introuvable.');
       const montantNum = parseInt(montant.replace(/\s/g, ''), 10);
-      const frais = calculerFrais(montantNum, statutDest === 'interne');
+      const frais = calculerFrais(montantNum, true);
       const res = await effectuerTransfertCompte({
         compteId,
-        destinataire: telephone,
+        compteDestinationId: compteDestId,
+        destinataire: nomDest || telephone,
         montant: montantNum,
         frais,
         motif: motifFinal,
@@ -284,7 +302,9 @@ export default function EcranTransfert() {
                     <Ionicons name="person-remove-outline" size={18} color="#B71C1C" />
                     <View style={{ flex: 1 }}>
                       <Text style={[s.statutTexte, { color: '#B71C1C', fontWeight: '700' }]}>{t('transfert.non_inscrit')}</Text>
-                      <Text style={[s.statutSous, { color: '#B71C1C' }]}>{t('transfert.frais_externes')}</Text>
+                      <Text style={[s.statutSous, { color: '#B71C1C' }]}>
+                        Un virement n'est possible qu'entre comptes MyMOFI — invitez ce numéro pour lui envoyer de l'argent.
+                      </Text>
                     </View>
                   </View>
                   <View style={s.invitationBox}>
@@ -328,7 +348,7 @@ export default function EcranTransfert() {
                 ))}
               </View>
 
-              {montantNum > 0 && (statutDest === 'interne' || statutDest === 'externe') && (
+              {montantNum > 0 && statutDest === 'interne' && (
                 <View style={s.fraisBox}>
                   <View style={s.fraisLigne}>
                     <Text style={s.fraisLabel}>{t('transfert.montant_envoye')}</Text>
@@ -374,7 +394,7 @@ export default function EcranTransfert() {
               <BoutonPrincipal
                 titre={t('commun.continuer')}
                 onPress={validerSaisie}
-                desactive={!montant || statutDest === 'idle' || statutDest === 'recherche' || statutDest === 'moi' || comptes.length === 0}
+                desactive={!montant || statutDest === 'idle' || statutDest === 'recherche' || statutDest === 'moi' || statutDest === 'externe' || comptes.length === 0}
                 style={{ marginTop: 12 }}
               />
             </View>

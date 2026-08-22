@@ -33,6 +33,7 @@ export default function EcranDetailCompte() {
   const { C } = useTheme();
   const { t } = useLangue();
   const [compte, setCompte] = useState<Compte | null>(null);
+  const [tousComptes, setTousComptes] = useState<Compte[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
 
   const s = React.useMemo(() => creerStyles(C), [C]);
@@ -40,6 +41,7 @@ export default function EcranDetailCompte() {
   useFocusEffect(useCallback(() => {
     async function charger() {
       const comptes = await obtenirComptes();
+      setTousComptes(comptes);
       const c = id ? comptes.find(cc => cc.id === id) ?? comptes[0] : comptes[0];
       if (c) {
         setCompte(c);
@@ -82,7 +84,7 @@ export default function EcranDetailCompte() {
               )}
             </>
           }
-          renderItem={({ item }) => <CarteTransaction transaction={item} />}
+          renderItem={({ item }) => <CarteTransaction transaction={item} comptes={tousComptes} />}
         />
       )}
     </View>

@@ -1,0 +1,30 @@
+<mxfile host="app.diagrams.net" type="device">
+  <diagram id="d1" name="COM03 - Invitation tontine">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1500" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="c1" value="COM03 - Invitation et démarrage de la tontine" style="text;html=1;fontSize=16;fontStyle=1;align=center;fillColor=none;strokeColor=none;" vertex="1" parent="1"><mxGeometry x="0" y="20" width="1500" height="28" as="geometry"/></mxCell>
+        <mxCell id="c2" value="Créateur" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=11;strokeColor=#000000;fillColor=none;" vertex="1" parent="1"><mxGeometry x="120" y="400" width="30" height="60" as="geometry"/></mxCell>
+        <mxCell id="c3" value="co : Service Cotisations" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;strokeColor=#000000;fillColor=none;" vertex="1" parent="1"><mxGeometry x="300" y="380" width="200" height="40" as="geometry"/></mxCell>
+        <mxCell id="c4" value="t : Tontine" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;strokeColor=#000000;fillColor=none;" vertex="1" parent="1"><mxGeometry x="640" y="380" width="200" height="40" as="geometry"/></mxCell>
+        <mxCell id="c5" value="i : Invitation" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;strokeColor=#000000;fillColor=none;" vertex="1" parent="1"><mxGeometry x="640" y="150" width="200" height="40" as="geometry"/></mxCell>
+        <mxCell id="c6" value="m : MembreTontine" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;strokeColor=#000000;fillColor=none;" vertex="1" parent="1"><mxGeometry x="1000" y="150" width="200" height="40" as="geometry"/></mxCell>
+        <mxCell id="c7" value="Membre" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=11;strokeColor=#000000;fillColor=none;" vertex="1" parent="1"><mxGeometry x="1300" y="150" width="30" height="60" as="geometry"/></mxCell>
+        <mxCell id="c8" value="to : Tour" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;strokeColor=#000000;fillColor=none;" vertex="1" parent="1"><mxGeometry x="1000" y="380" width="200" height="40" as="geometry"/></mxCell>
+        <mxCell id="c9" value="n : Notifications" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;strokeColor=#000000;fillColor=none;" vertex="1" parent="1"><mxGeometry x="640" y="620" width="200" height="40" as="geometry"/></mxCell>
+        <mxCell id="c10" value="Horloge" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=11;strokeColor=#000000;fillColor=none;" vertex="1" parent="1"><mxGeometry x="300" y="640" width="30" height="60" as="geometry"/></mxCell>
+        <mxCell id="e11" value="1 : creerTontine(paramètres, membres)" style="endArrow=block;endFill=1;html=1;fontSize=10;verticalAlign=bottom;strokeColor=#000000;" edge="1" parent="1" source="c2" target="c3"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+        <mxCell id="e12" value="2 : creer()" style="endArrow=block;endFill=1;html=1;fontSize=10;verticalAlign=bottom;strokeColor=#000000;" edge="1" parent="1" source="c3" target="c4"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+        <mxCell id="e13" value="3 : emettre(clauses, délai = 24 h)" style="endArrow=block;endFill=1;html=1;fontSize=10;verticalAlign=bottom;strokeColor=#000000;" edge="1" parent="1" source="c4" target="c5"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+        <mxCell id="e14" value="4 : diffuser()" style="endArrow=open;endFill=0;html=1;fontSize=10;verticalAlign=bottom;strokeColor=#000000;" edge="1" parent="1" source="c5" target="c9"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+        <mxCell id="e15" value="5 : invitation" style="endArrow=open;endFill=0;html=1;fontSize=10;verticalAlign=bottom;strokeColor=#000000;" edge="1" parent="1" source="c9" target="c7"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+        <mxCell id="e16" value="6 : repondre(accepté ou refusé)" style="endArrow=block;endFill=1;html=1;fontSize=10;verticalAlign=bottom;strokeColor=#000000;" edge="1" parent="1" source="c7" target="c6"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+        <mxCell id="e17" value="7 : delaiEcoule()" style="endArrow=open;endFill=0;html=1;fontSize=10;verticalAlign=bottom;strokeColor=#000000;" edge="1" parent="1" source="c10" target="c3"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+        <mxCell id="e18" value="8 : demarrer()" style="endArrow=block;endFill=1;html=1;fontSize=10;verticalAlign=bottom;strokeColor=#000000;" edge="1" parent="1" source="c3" target="c4"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+        <mxCell id="e19" value="9 : ouvrirPremierTour()" style="endArrow=block;endFill=1;html=1;fontSize=10;verticalAlign=bottom;strokeColor=#000000;" edge="1" parent="1" source="c4" target="c8"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+        <mxCell id="e20" value="10 : notifier(membres)" style="endArrow=open;endFill=0;html=1;fontSize=10;verticalAlign=bottom;strokeColor=#000000;" edge="1" parent="1" source="c4" target="c9"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

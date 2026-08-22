@@ -48,7 +48,7 @@ export default function EcranMonQRCode() {
 
   function partager() {
     Share.share({
-      message: `Payez-moi sur Moneyland Finances : ${utilisateur?.prenom} ${utilisateur?.nom} — ${formaterMontant(telNormalise)}${montantNum > 0 ? `\nMontant demandé : ${montantNum.toLocaleString('fr-FR')} FCFA` : ''}`,
+      message: `Payez-moi sur MyMOFI : ${utilisateur?.prenom} ${utilisateur?.nom} — ${formaterMontant(telNormalise)}${montantNum > 0 ? `\nMontant demandé : ${montantNum.toLocaleString('fr-FR')} FCFA` : ''}`,
     });
   }
 

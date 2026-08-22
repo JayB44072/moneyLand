@@ -78,7 +78,7 @@ export async function authentifierBiometrie(): Promise<boolean> {
   const actif = await getBiometrieActivee();
   if (!actif) return false;
   const resultat = await LocalAuthentication.authenticateAsync({
-    promptMessage: 'Confirmez votre identité Moneyland',
+    promptMessage: 'Confirmez votre identité MyMOFI',
     cancelLabel: 'Annuler',
     fallbackLabel: 'Mot de passe',
     disableDeviceFallback: false,

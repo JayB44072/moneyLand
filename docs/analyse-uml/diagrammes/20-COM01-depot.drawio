@@ -1,0 +1,29 @@
+<mxfile host="app.diagrams.net" type="device">
+  <diagram id="d1" name="COM01 - Depot">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1500" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="c1" value="COM01 - Dépôt sur un compte" style="text;html=1;fontSize=16;fontStyle=1;align=center;fillColor=none;strokeColor=none;" vertex="1" parent="1"><mxGeometry x="0" y="20" width="1500" height="28" as="geometry"/></mxCell>
+        <mxCell id="c2" value="Sociétaire" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=11;strokeColor=#000000;fillColor=none;" vertex="1" parent="1"><mxGeometry x="120" y="400" width="30" height="60" as="geometry"/></mxCell>
+        <mxCell id="c3" value="m : Application mobile" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;strokeColor=#000000;fillColor=none;" vertex="1" parent="1"><mxGeometry x="300" y="380" width="200" height="40" as="geometry"/></mxCell>
+        <mxCell id="c4" value="p : Passerelle" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;strokeColor=#000000;fillColor=none;" vertex="1" parent="1"><mxGeometry x="620" y="380" width="200" height="40" as="geometry"/></mxCell>
+        <mxCell id="c5" value="t : Service Transactions" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;strokeColor=#000000;fillColor=none;" vertex="1" parent="1"><mxGeometry x="940" y="380" width="200" height="40" as="geometry"/></mxCell>
+        <mxCell id="c6" value="c : Compte" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;strokeColor=#000000;fillColor=none;" vertex="1" parent="1"><mxGeometry x="940" y="150" width="200" height="40" as="geometry"/></mxCell>
+        <mxCell id="c7" value="co : Coffre d'agence" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;strokeColor=#000000;fillColor=none;" vertex="1" parent="1"><mxGeometry x="940" y="620" width="200" height="40" as="geometry"/></mxCell>
+        <mxCell id="c8" value="mm : Mobile Money" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;strokeColor=#000000;fillColor=none;" vertex="1" parent="1"><mxGeometry x="620" y="150" width="200" height="40" as="geometry"/></mxCell>
+        <mxCell id="c9" value="n : Notifications" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;strokeColor=#000000;fillColor=none;" vertex="1" parent="1"><mxGeometry x="620" y="620" width="200" height="40" as="geometry"/></mxCell>
+        <mxCell id="c10" value="q : File de synchronisation" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;strokeColor=#000000;fillColor=none;" vertex="1" parent="1"><mxGeometry x="1250" y="620" width="200" height="40" as="geometry"/></mxCell>
+        <mxCell id="e11" value="1 : saisirDepot(compte, montant, opérateur)" style="endArrow=block;endFill=1;html=1;fontSize=10;verticalAlign=bottom;strokeColor=#000000;" edge="1" parent="1" source="c2" target="c3"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+        <mxCell id="e12" value="2 : POST /transactions/depot" style="endArrow=block;endFill=1;html=1;fontSize=10;verticalAlign=bottom;strokeColor=#000000;" edge="1" parent="1" source="c3" target="c4"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+        <mxCell id="e13" value="3 : deposer(requête, cléIdempotence)" style="endArrow=block;endFill=1;html=1;fontSize=10;verticalAlign=bottom;strokeColor=#000000;" edge="1" parent="1" source="c4" target="c5"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+        <mxCell id="e14" value="4 : encaisser(téléphone, montant)" style="endArrow=block;endFill=1;html=1;fontSize=10;verticalAlign=bottom;strokeColor=#000000;" edge="1" parent="1" source="c5" target="c8"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+        <mxCell id="e15" value="5 : verrouiller() 6 : crediter(montant)" style="endArrow=block;endFill=1;html=1;fontSize=10;verticalAlign=bottom;strokeColor=#000000;" edge="1" parent="1" source="c5" target="c6"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+        <mxCell id="e16" value="7 : crediter(montant)" style="endArrow=block;endFill=1;html=1;fontSize=10;verticalAlign=bottom;strokeColor=#000000;" edge="1" parent="1" source="c5" target="c7"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+        <mxCell id="e17" value="8 : publier(événement)" style="endArrow=block;endFill=1;html=1;fontSize=10;verticalAlign=bottom;strokeColor=#000000;" edge="1" parent="1" source="c5" target="c10"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+        <mxCell id="e18" value="9 : notifier(sociétaire)" style="endArrow=open;endFill=0;html=1;fontSize=10;verticalAlign=bottom;strokeColor=#000000;" edge="1" parent="1" source="c5" target="c9"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+        <mxCell id="e19" value="10 : afficherRecu()" style="endArrow=block;endFill=1;html=1;fontSize=10;verticalAlign=bottom;strokeColor=#000000;" edge="1" parent="1" source="c3" target="c2"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

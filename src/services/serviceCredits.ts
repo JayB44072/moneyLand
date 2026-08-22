@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Credit, TypeCredit } from '../types';
-import { creditsApi, type CreditApi } from './api/endpoints';
+import { creditsApi, transactionsApi, type CreditApi } from './api/endpoints';
 import { clientIdCourant } from './api/session';
 import { envoyerNotifLocale } from './serviceNotifications';
 
@@ -72,15 +72,18 @@ export async function demanderCredit(params: {
   if (params.montant <= 0) throw new Error('Montant invalide');
   if (params.dureesMois < 1) throw new Error('La durée minimum est de 1 mois');
 
+  const clientId = await clientIdCourant();
+  if (!clientId) throw new Error('Session expirée, reconnectez-vous');
+
   // Simulation avant soumission pour afficher à l'utilisateur
   const simRes = await creditsApi.simuler(params.type, params.montant, params.dureesMois);
 
   const res = await creditsApi.deposerDemande({
+    clientId,
     typeCredit: params.type,
-    montant: params.montant,
+    montantDemande: params.montant,
     dureeMois: params.dureesMois,
-    motif: params.motif,
-    compteDestinationId: params.compteId,
+    objet: params.motif,
   });
 
   void simRes;
@@ -106,14 +109,49 @@ export async function rembourserMensualite(creditId: string, compteId: string): 
   const credit = credits.find(c => c.id === creditId);
   if (!credit) throw new Error('Crédit introuvable');
 
-  const res = await creditsApi.rembourserMensualite(creditId, compteId);
-  if (!res.succes) throw new Error(res.erreur);
+  // Le remboursement porte sur une échéance précise, pas sur le crédit dans
+  // son ensemble : on retrouve la première échéance encore due.
+  const echRes = await creditsApi.echeancier(creditId);
+  if (!echRes.succes) throw new Error(echRes.erreur);
+  const prochaine = (echRes.donnees as { id: string; statut: string; montantTotalDu: number; montantPaye: number }[])
+    .find(e => e.statut !== 'payee');
+  if (!prochaine) throw new Error('Toutes les échéances de ce crédit sont déjà soldées.');
+
+  const montantDu = prochaine.montantTotalDu - prochaine.montantPaye;
+
+  // Le compte est débité avant l'enregistrement du remboursement : une mise
+  // en file (horsLigne) n'est pas un débit confirmé, donc on refuse
+  // l'enchaînement plutôt que de solder l'échéance avant que l'argent ait
+  // réellement quitté le compte.
+  const debit = await transactionsApi.retrait({
+    compteId, montant: montantDu, description: `Remboursement crédit ${credit.type}`,
+  });
+  if (!debit.succes) {
+    throw new Error(debit.horsLigne
+      ? 'Pas de connexion : réessayez le remboursement quand le réseau sera revenu.'
+      : debit.erreur);
+  }
+
+  const res = await creditsApi.rembourserMensualite(creditId, { echeanceId: prochaine.id, montant: montantDu });
+  if (!res.succes) {
+    if (res.horsLigne) {
+      throw new Error(
+        'Pas de connexion : votre remboursement est en file d\'attente et partira au retour du réseau.',
+      );
+    }
+    // Échec confirmé après un débit confirmé : restituer le compte.
+    await transactionsApi.depot({
+      compteId, montant: montantDu, description: 'Annulation — remboursement crédit échoué',
+    });
+    throw new Error(res.erreur);
+  }
 
   await envoyerNotifLocale({
     titre: 'Mensualité payée',
-    message: `-${credit.mensualite.toLocaleString('fr-FR')} FCFA — Crédit ${credit.type}`,
+    message: `-${montantDu.toLocaleString('fr-FR')} FCFA — Crédit ${credit.type}`,
     canal: 'transactions',
   });
 
-  return fromCreditApi(res.donnees as CreditApi);
+  const credits2 = await obtenirCredits();
+  return credits2.find(c => c.id === creditId) ?? credit;
 }

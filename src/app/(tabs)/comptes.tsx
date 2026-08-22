@@ -10,6 +10,8 @@ import { DegradeVert } from '../../constants/couleurs';
 import { useTheme, PaletteTheme } from '../../contexts/ThemeContext';
 import { useLangue } from '../../contexts/LangueContext';
 import BoutonPrincipal from '../../components/BoutonPrincipal';
+import ActionsEnTete from '../../components/ActionsEnTete';
+import ModaleSecret from '../../components/ModaleSecret';
 import { obtenirComptes } from '../../services/serviceComptes';
 import { TYPES_INFO } from '../../constants/typesComptes';
 import CarteDossier from '../../components/CarteDossier';
@@ -38,8 +40,10 @@ function iconeCompte(type: string) {
 const LIBELLE_STATUT: Record<string, { texte: string; fond: string; encre: string }> = {
   en_attente: { texte: 'En attente au guichet', fond: '#FFF3E0', encre: '#E65100' },
   transmis_chef: { texte: "Chez le chef d'agence", fond: '#FFF3E0', encre: '#E65100' },
+  en_attente_paiement: { texte: 'Paiement attendu', fond: '#FFF3E0', encre: '#C2410C' },
   actif: { texte: 'Actif', fond: '#E8F5E9', encre: '#2E7D32' },
   refuse: { texte: 'Refusé', fond: '#FFEBEE', encre: '#C62828' },
+  expire: { texte: 'Délai dépassé', fond: '#FFEBEE', encre: '#C62828' },
   suspendu: { texte: 'Suspendu', fond: '#FFF3E0', encre: '#E65100' },
   ferme: { texte: 'Fermé', fond: '#EEEEEE', encre: '#616161' },
 };
@@ -67,7 +71,9 @@ export default function EcranComptes() {
   const { t } = useLangue();
   const insets = useSafeAreaInsets();
   const [comptes, setComptes] = useState<Compte[]>([]);
-  const [soldeVisible, setSoldeVisible] = useState(true);
+  // Masqué par défaut : le solde ne se dévoile qu'après saisie du code secret.
+  const [soldeVisible, setSoldeVisible] = useState(false);
+  const [demandePin, setDemandePin] = useState(false);
   const [chargement, setChargement] = useState(true);
 
   const s = React.useMemo(() => creerStyles(C), [C]);
@@ -78,6 +84,7 @@ export default function EcranComptes() {
   }, []));
 
   const soldeTotal = comptes.reduce((sum, c) => sum + c.solde, 0);
+  const comptesActifs = comptes.filter(c => c.statut === 'actif');
 
   if (chargement) return <SkeletonComptes topPad={insets.top} />;
 
@@ -103,16 +110,19 @@ export default function EcranComptes() {
 
         <View style={s.enteteRangee}>
           <Text style={s.enteteTitre}>{t('accueil.mes_comptes')}</Text>
-          <TouchableOpacity style={s.btnAjout} onPress={() => router.push('/ouverture-compte')}>
-            <Ionicons name="add" size={22} color={C.primaire} />
-          </TouchableOpacity>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <ActionsEnTete couleur="#fff" surFondColore />
+            <TouchableOpacity style={s.btnAjout} onPress={() => router.push('/ouverture-compte')}>
+              <Ionicons name="add" size={22} color={C.primaire} />
+            </TouchableOpacity>
+          </View>
         </View>
 
         <View style={s.soldeRow}>
           <View style={{ flex: 1 }}>
             <View style={s.soldeLabelRow}>
               <Text style={s.soldeLabel}>{t('accueil.solde_total')}</Text>
-              <TouchableOpacity onPress={() => setSoldeVisible(v => !v)}>
+              <TouchableOpacity onPress={() => (soldeVisible ? setSoldeVisible(false) : setDemandePin(true))}>
                 <Ionicons name={soldeVisible ? 'eye-outline' : 'eye-off-outline'} size={16} color="rgba(255,255,255,0.7)" />
               </TouchableOpacity>
             </View>
@@ -131,6 +141,14 @@ export default function EcranComptes() {
           </View>
         </View>
       </LinearGradient>
+
+      <ModaleSecret
+        visible={demandePin}
+        titre="Afficher votre solde"
+        message="Saisissez votre code secret pour dévoiler le montant."
+        onConfirme={() => { setDemandePin(false); setSoldeVisible(true); }}
+        onAnnule={() => setDemandePin(false)}
+      />
 
       <ScrollView style={s.scroll} contentContainerStyle={s.scrollContenu} showsVerticalScrollIndicator={false}>
 
@@ -187,14 +205,15 @@ export default function EcranComptes() {
               <Text style={s.banniereTitre}>{t('comptes.promo_titre')}</Text>
               <Text style={s.banniereDesc}>{t('comptes.promo_desc')}</Text>
             </View>
-            <TouchableOpacity style={s.banniereBouton} onPress={() => router.push('/ouverture-compte')}>
+            <TouchableOpacity style={s.banniereBouton} onPress={() => router.push('/(tabs)/epargne')}>
               <Text style={s.banniereBoutonTxt}>{t('comptes.promo_bouton')}</Text>
             </TouchableOpacity>
           </View>
         )}
 
-        {/* Actions rapides */}
-        {comptes.length > 0 && (
+        {/* Actions rapides — nécessitent un compte actif : un dossier en
+            cours n'a ni solde ni carte, aucune opération n'y est possible. */}
+        {comptesActifs.length > 0 && (
           <>
             <Text style={s.titreSec}>{t('accueil.actions_rapides')}</Text>
             <View style={s.actionsGrille}>

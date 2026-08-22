@@ -1,0 +1,1426 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Modele MyMOFI - MoneyLand Finances.
+     Export XMI 2.1 (OMG formal/2007-12-02) pour PowerAMC.
+     Import : Fichier > Importer > Fichier XMI.
+     La mise en page des diagrammes reste dans les fichiers .drawio. -->
+<xmi:XMI xmi:version="2.1" xmlns:xmi="http://schema.omg.org/spec/XMI/2.1" xmlns:uml="http://schema.omg.org/spec/UML/2.1">
+  <uml:Model xmi:id="modele_mymofi" name="MyMOFI - MoneyLand Finances">
+    <packagedElement xmi:type="uml:Package" xmi:id="paquet_types" name="Types primitifs">
+      <packagedElement xmi:type="uml:PrimitiveType" xmi:id="type_690" name="Booleen"/>
+      <packagedElement xmi:type="uml:PrimitiveType" xmi:id="type_699" name="CanalTransaction"/>
+      <packagedElement xmi:type="uml:PrimitiveType" xmi:id="type_696" name="CodeProduit"/>
+      <packagedElement xmi:type="uml:PrimitiveType" xmi:id="type_693" name="Date"/>
+      <packagedElement xmi:type="uml:PrimitiveType" xmi:id="type_694" name="Entier"/>
+      <packagedElement xmi:type="uml:PrimitiveType" xmi:id="type_710" name="Frequence"/>
+      <packagedElement xmi:type="uml:PrimitiveType" xmi:id="type_707" name="Json"/>
+      <packagedElement xmi:type="uml:PrimitiveType" xmi:id="type_691" name="Reel"/>
+      <packagedElement xmi:type="uml:PrimitiveType" xmi:id="type_695" name="Role"/>
+      <packagedElement xmi:type="uml:PrimitiveType" xmi:id="type_701" name="SensMouvement"/>
+      <packagedElement xmi:type="uml:PrimitiveType" xmi:id="type_705" name="SensVote"/>
+      <packagedElement xmi:type="uml:PrimitiveType" xmi:id="type_714" name="StatutCollecte"/>
+      <packagedElement xmi:type="uml:PrimitiveType" xmi:id="type_697" name="StatutCompte"/>
+      <packagedElement xmi:type="uml:PrimitiveType" xmi:id="type_713" name="StatutCotisation"/>
+      <packagedElement xmi:type="uml:PrimitiveType" xmi:id="type_704" name="StatutCredit"/>
+      <packagedElement xmi:type="uml:PrimitiveType" xmi:id="type_702" name="StatutDemande"/>
+      <packagedElement xmi:type="uml:PrimitiveType" xmi:id="type_712" name="StatutInvitation"/>
+      <packagedElement xmi:type="uml:PrimitiveType" xmi:id="type_703" name="StatutSession"/>
+      <packagedElement xmi:type="uml:PrimitiveType" xmi:id="type_708" name="StatutSync"/>
+      <packagedElement xmi:type="uml:PrimitiveType" xmi:id="type_711" name="StatutTontine"/>
+      <packagedElement xmi:type="uml:PrimitiveType" xmi:id="type_700" name="StatutTransaction"/>
+      <packagedElement xmi:type="uml:PrimitiveType" xmi:id="type_689" name="String"/>
+      <packagedElement xmi:type="uml:PrimitiveType" xmi:id="type_709" name="TypeEpargne"/>
+      <packagedElement xmi:type="uml:PrimitiveType" xmi:id="type_706" name="TypeNotification"/>
+      <packagedElement xmi:type="uml:PrimitiveType" xmi:id="type_698" name="TypeTransaction"/>
+      <packagedElement xmi:type="uml:PrimitiveType" xmi:id="type_692" name="UUID"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Package" xmi:id="paquet_1" name="Acteurs">
+      <packagedElement xmi:type="uml:Actor" xmi:id="acteur_2" name="Societaire"/>
+      <packagedElement xmi:type="uml:Actor" xmi:id="acteur_3" name="Guichetiere"/>
+      <packagedElement xmi:type="uml:Actor" xmi:id="acteur_4" name="Caissiere"/>
+      <packagedElement xmi:type="uml:Actor" xmi:id="acteur_5" name="Agent de collecte"/>
+      <packagedElement xmi:type="uml:Actor" xmi:id="acteur_6" name="Directeur d'agence"/>
+      <packagedElement xmi:type="uml:Actor" xmi:id="acteur_7" name="Representant du directeur">
+        <generalization xmi:type="uml:Generalization" xmi:id="gen_12" general="acteur_6"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Actor" xmi:id="acteur_8" name="Direction Generale">
+        <generalization xmi:type="uml:Generalization" xmi:id="gen_13" general="acteur_6"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Actor" xmi:id="acteur_9" name="Comite de credit d'agence"/>
+      <packagedElement xmi:type="uml:Actor" xmi:id="acteur_10" name="Comite de credit general">
+        <generalization xmi:type="uml:Generalization" xmi:id="gen_14" general="acteur_9"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Actor" xmi:id="acteur_11" name="Horloge"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Package" xmi:id="paquet_15" name="Systemes externes">
+      <packagedElement xmi:type="uml:Actor" xmi:id="acteur_16" name="MTN Mobile Money"/>
+      <packagedElement xmi:type="uml:Actor" xmi:id="acteur_17" name="Orange Money"/>
+      <packagedElement xmi:type="uml:Actor" xmi:id="acteur_18" name="Passerelle SMS"/>
+      <packagedElement xmi:type="uml:Actor" xmi:id="acteur_19" name="Service de messagerie"/>
+      <packagedElement xmi:type="uml:Actor" xmi:id="acteur_20" name="Notifications push"/>
+      <packagedElement xmi:type="uml:Actor" xmi:id="acteur_21" name="Google Maps"/>
+      <packagedElement xmi:type="uml:Actor" xmi:id="acteur_22" name="Serveur du siege"/>
+      <packagedElement xmi:type="uml:Actor" xmi:id="acteur_23" name="Service IA"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Package" xmi:id="paquet_24" name="Cas d'utilisation">
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_25" name="Se connecter"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_26" name="S'inscrire"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_27" name="Demander l'ouverture d'un compte">
+        <include xmi:type="uml:Include" xmi:id="inc_81" addition="cas_25"/>
+        <include xmi:type="uml:Include" xmi:id="inc_95" addition="cas_28"/>
+        <include xmi:type="uml:Include" xmi:id="inc_96" addition="cas_29"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_28" name="Deposer les pieces justificatives"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_29" name="Relever la localisation"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_30" name="Verifier les pieces justificatives">
+        <include xmi:type="uml:Include" xmi:id="inc_90" addition="cas_25"/>
+        <include xmi:type="uml:Include" xmi:id="inc_97" addition="cas_31"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_31" name="Controler l'authenticite des pieces"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_32" name="Transmettre le dossier">
+        <extend xmi:type="uml:Extend" xmi:id="ext_115" extendedCase="cas_30"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_33" name="Valider l'ouverture du compte">
+        <include xmi:type="uml:Include" xmi:id="inc_91" addition="cas_25"/>
+        <include xmi:type="uml:Include" xmi:id="inc_98" addition="cas_34"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_34" name="Notifier le societaire"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_35" name="Regler les frais d'adhesion">
+        <include xmi:type="uml:Include" xmi:id="inc_99" addition="cas_36"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_36" name="Activer le compte"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_37" name="Effectuer un depot">
+        <include xmi:type="uml:Include" xmi:id="inc_82" addition="cas_25"/>
+        <include xmi:type="uml:Include" xmi:id="inc_101" addition="cas_41"/>
+        <include xmi:type="uml:Include" xmi:id="inc_103" addition="cas_34"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_38" name="Effectuer un retrait">
+        <include xmi:type="uml:Include" xmi:id="inc_83" addition="cas_25"/>
+        <include xmi:type="uml:Include" xmi:id="inc_100" addition="cas_40"/>
+        <include xmi:type="uml:Include" xmi:id="inc_102" addition="cas_41"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_39" name="Effectuer un virement">
+        <include xmi:type="uml:Include" xmi:id="inc_84" addition="cas_25"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_40" name="Controler le solde disponible"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_41" name="Mouvementer le coffre"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_42" name="Valider un retrait au-dela du seuil">
+        <extend xmi:type="uml:Extend" xmi:id="ext_113" extendedCase="cas_38"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_43" name="Geler l'operation">
+        <extend xmi:type="uml:Extend" xmi:id="ext_114" extendedCase="cas_38"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_44" name="Consulter l'historique">
+        <include xmi:type="uml:Include" xmi:id="inc_104" addition="cas_45"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_45" name="Editer le recu"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_46" name="Tenir sa caisse"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_47" name="Enregistrer une collecte"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_48" name="Consulter la tresorerie">
+        <include xmi:type="uml:Include" xmi:id="inc_86" addition="cas_25"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_49" name="Consulter les coffres du reseau"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_50" name="Demander un approvisionnement"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_51" name="Alerter le siege sous le seuil">
+        <extend xmi:type="uml:Extend" xmi:id="ext_116" extendedCase="cas_50"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_52" name="Approuver ou refuser la demande">
+        <include xmi:type="uml:Include" xmi:id="inc_112" addition="cas_55"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_53" name="Transferer depuis une autre agence">
+        <extend xmi:type="uml:Extend" xmi:id="ext_117" extendedCase="cas_52"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_54" name="Ajuster un coffre"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_55" name="Reprendre les operations gelees"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_56" name="Demander un credit">
+        <include xmi:type="uml:Include" xmi:id="inc_85" addition="cas_25"/>
+        <include xmi:type="uml:Include" xmi:id="inc_105" addition="cas_57"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_57" name="Evaluer la solvabilite"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_58" name="Instruire une demande de credit">
+        <include xmi:type="uml:Include" xmi:id="inc_106" addition="cas_59"/>
+        <include xmi:type="uml:Include" xmi:id="inc_107" addition="cas_34"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_59" name="Voter en comite"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_60" name="Statuer en comite general">
+        <extend xmi:type="uml:Extend" xmi:id="ext_118" extendedCase="cas_58"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_61" name="Decaisser le credit"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_62" name="Rembourser une echeance"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_63" name="Souscrire un plan d'epargne">
+        <include xmi:type="uml:Include" xmi:id="inc_92" addition="cas_25"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_64" name="Alimenter son epargne"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_65" name="Retirer de son epargne">
+        <extend xmi:type="uml:Extend" xmi:id="ext_119" extendedCase="cas_64"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_66" name="Souscrire des parts sociales">
+        <include xmi:type="uml:Include" xmi:id="inc_93" addition="cas_25"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_67" name="Contribuer au fonds de solidarite"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_68" name="Creer une tontine">
+        <include xmi:type="uml:Include" xmi:id="inc_87" addition="cas_25"/>
+        <include xmi:type="uml:Include" xmi:id="inc_108" addition="cas_69"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_69" name="Inviter des membres"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_70" name="Consulter les clauses"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_71" name="Accepter ou refuser l'invitation">
+        <include xmi:type="uml:Include" xmi:id="inc_88" addition="cas_25"/>
+        <include xmi:type="uml:Include" xmi:id="inc_109" addition="cas_70"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_72" name="Demarrer la tontine">
+        <extend xmi:type="uml:Extend" xmi:id="ext_120" extendedCase="cas_71"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_73" name="Cotiser au tour en cours">
+        <include xmi:type="uml:Include" xmi:id="inc_89" addition="cas_25"/>
+        <include xmi:type="uml:Include" xmi:id="inc_110" addition="cas_74"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_74" name="Choisir le compte a debiter"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_75" name="Cloturer le tour a l'echeance">
+        <include xmi:type="uml:Include" xmi:id="inc_111" addition="cas_76"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_76" name="Verser la cagnotte"/>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_77" name="Prelever la penalite de retard">
+        <extend xmi:type="uml:Extend" xmi:id="ext_121" extendedCase="cas_75"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_78" name="Repartir la penalite">
+        <extend xmi:type="uml:Extend" xmi:id="ext_122" extendedCase="cas_77"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_79" name="Echanger dans le fil du groupe">
+        <include xmi:type="uml:Include" xmi:id="inc_94" addition="cas_25"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:UseCase" xmi:id="cas_80" name="Gerer le personnel"/>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_123" memberEnd="bout_124 bout_125">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_124" type="acteur_2" association="assoc_123">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_124_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_124_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_125" type="cas_26" association="assoc_123">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_125_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_125_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_126" memberEnd="bout_127 bout_128">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_127" type="acteur_2" association="assoc_126">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_127_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_127_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_128" type="cas_27" association="assoc_126">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_128_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_128_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_129" memberEnd="bout_130 bout_131">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_130" type="acteur_2" association="assoc_129">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_130_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_130_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_131" type="cas_35" association="assoc_129">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_131_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_131_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_132" memberEnd="bout_133 bout_134">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_133" type="acteur_2" association="assoc_132">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_133_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_133_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_134" type="cas_37" association="assoc_132">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_134_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_134_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_135" memberEnd="bout_136 bout_137">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_136" type="acteur_2" association="assoc_135">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_136_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_136_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_137" type="cas_38" association="assoc_135">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_137_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_137_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_138" memberEnd="bout_139 bout_140">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_139" type="acteur_2" association="assoc_138">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_139_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_139_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_140" type="cas_39" association="assoc_138">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_140_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_140_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_141" memberEnd="bout_142 bout_143">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_142" type="acteur_2" association="assoc_141">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_142_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_142_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_143" type="cas_44" association="assoc_141">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_143_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_143_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_144" memberEnd="bout_145 bout_146">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_145" type="acteur_2" association="assoc_144">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_145_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_145_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_146" type="cas_45" association="assoc_144">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_146_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_146_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_147" memberEnd="bout_148 bout_149">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_148" type="acteur_2" association="assoc_147">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_148_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_148_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_149" type="cas_56" association="assoc_147">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_149_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_149_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_150" memberEnd="bout_151 bout_152">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_151" type="acteur_2" association="assoc_150">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_151_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_151_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_152" type="cas_62" association="assoc_150">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_152_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_152_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_153" memberEnd="bout_154 bout_155">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_154" type="acteur_2" association="assoc_153">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_154_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_154_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_155" type="cas_63" association="assoc_153">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_155_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_155_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_156" memberEnd="bout_157 bout_158">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_157" type="acteur_2" association="assoc_156">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_157_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_157_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_158" type="cas_64" association="assoc_156">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_158_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_158_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_159" memberEnd="bout_160 bout_161">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_160" type="acteur_2" association="assoc_159">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_160_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_160_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_161" type="cas_66" association="assoc_159">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_161_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_161_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_162" memberEnd="bout_163 bout_164">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_163" type="acteur_2" association="assoc_162">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_163_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_163_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_164" type="cas_67" association="assoc_162">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_164_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_164_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_165" memberEnd="bout_166 bout_167">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_166" type="acteur_2" association="assoc_165">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_166_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_166_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_167" type="cas_68" association="assoc_165">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_167_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_167_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_168" memberEnd="bout_169 bout_170">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_169" type="acteur_2" association="assoc_168">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_169_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_169_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_170" type="cas_70" association="assoc_168">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_170_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_170_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_171" memberEnd="bout_172 bout_173">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_172" type="acteur_2" association="assoc_171">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_172_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_172_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_173" type="cas_71" association="assoc_171">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_173_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_173_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_174" memberEnd="bout_175 bout_176">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_175" type="acteur_2" association="assoc_174">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_175_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_175_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_176" type="cas_73" association="assoc_174">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_176_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_176_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_177" memberEnd="bout_178 bout_179">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_178" type="acteur_2" association="assoc_177">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_178_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_178_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_179" type="cas_79" association="assoc_177">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_179_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_179_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_180" memberEnd="bout_181 bout_182">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_181" type="acteur_3" association="assoc_180">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_181_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_181_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_182" type="cas_30" association="assoc_180">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_182_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_182_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_183" memberEnd="bout_184 bout_185">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_184" type="acteur_3" association="assoc_183">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_184_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_184_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_185" type="cas_32" association="assoc_183">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_185_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_185_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_186" memberEnd="bout_187 bout_188">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_187" type="acteur_3" association="assoc_186">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_187_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_187_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_188" type="cas_27" association="assoc_186">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_188_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_188_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_189" memberEnd="bout_190 bout_191">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_190" type="acteur_3" association="assoc_189">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_190_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_190_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_191" type="cas_63" association="assoc_189">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_191_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_191_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_192" memberEnd="bout_193 bout_194">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_193" type="acteur_4" association="assoc_192">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_193_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_193_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_194" type="cas_37" association="assoc_192">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_194_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_194_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_195" memberEnd="bout_196 bout_197">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_196" type="acteur_4" association="assoc_195">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_196_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_196_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_197" type="cas_38" association="assoc_195">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_197_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_197_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_198" memberEnd="bout_199 bout_200">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_199" type="acteur_4" association="assoc_198">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_199_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_199_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_200" type="cas_46" association="assoc_198">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_200_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_200_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_201" memberEnd="bout_202 bout_203">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_202" type="acteur_4" association="assoc_201">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_202_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_202_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_203" type="cas_61" association="assoc_201">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_203_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_203_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_204" memberEnd="bout_205 bout_206">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_205" type="acteur_4" association="assoc_204">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_205_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_205_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_206" type="cas_48" association="assoc_204">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_206_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_206_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_207" memberEnd="bout_208 bout_209">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_208" type="acteur_5" association="assoc_207">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_208_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_208_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_209" type="cas_47" association="assoc_207">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_209_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_209_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_210" memberEnd="bout_211 bout_212">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_211" type="acteur_6" association="assoc_210">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_211_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_211_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_212" type="cas_33" association="assoc_210">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_212_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_212_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_213" memberEnd="bout_214 bout_215">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_214" type="acteur_6" association="assoc_213">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_214_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_214_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_215" type="cas_48" association="assoc_213">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_215_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_215_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_216" memberEnd="bout_217 bout_218">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_217" type="acteur_6" association="assoc_216">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_217_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_217_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_218" type="cas_50" association="assoc_216">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_218_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_218_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_219" memberEnd="bout_220 bout_221">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_220" type="acteur_7" association="assoc_219">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_220_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_220_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_221" type="cas_52" association="assoc_219">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_221_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_221_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_222" memberEnd="bout_223 bout_224">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_223" type="acteur_8" association="assoc_222">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_223_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_223_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_224" type="cas_52" association="assoc_222">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_224_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_224_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_225" memberEnd="bout_226 bout_227">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_226" type="acteur_8" association="assoc_225">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_226_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_226_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_227" type="cas_42" association="assoc_225">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_227_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_227_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_228" memberEnd="bout_229 bout_230">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_229" type="acteur_8" association="assoc_228">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_229_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_229_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_230" type="cas_80" association="assoc_228">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_230_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_230_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_231" memberEnd="bout_232 bout_233">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_232" type="acteur_8" association="assoc_231">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_232_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_232_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_233" type="cas_54" association="assoc_231">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_233_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_233_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_234" memberEnd="bout_235 bout_236">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_235" type="acteur_8" association="assoc_234">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_235_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_235_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_236" type="cas_49" association="assoc_234">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_236_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_236_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_237" memberEnd="bout_238 bout_239">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_238" type="acteur_9" association="assoc_237">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_238_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_238_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_239" type="cas_58" association="assoc_237">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_239_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_239_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_240" memberEnd="bout_241 bout_242">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_241" type="acteur_9" association="assoc_240">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_241_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_241_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_242" type="cas_59" association="assoc_240">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_242_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_242_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_243" memberEnd="bout_244 bout_245">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_244" type="acteur_10" association="assoc_243">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_244_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_244_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_245" type="cas_60" association="assoc_243">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_245_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_245_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_246" memberEnd="bout_247 bout_248">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_247" type="acteur_11" association="assoc_246">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_247_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_247_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_248" type="cas_72" association="assoc_246">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_248_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_248_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_249" memberEnd="bout_250 bout_251">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_250" type="acteur_11" association="assoc_249">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_250_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_250_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_251" type="cas_75" association="assoc_249">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_251_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_251_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_252" memberEnd="bout_253 bout_254">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_253" type="acteur_16" association="assoc_252">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_253_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_253_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_254" type="cas_37" association="assoc_252">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_254_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_254_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_255" memberEnd="bout_256 bout_257">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_256" type="acteur_17" association="assoc_255">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_256_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_256_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_257" type="cas_38" association="assoc_255">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_257_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_257_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_258" memberEnd="bout_259 bout_260">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_259" type="acteur_18" association="assoc_258">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_259_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_259_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_260" type="cas_34" association="assoc_258">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_260_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_260_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_261" memberEnd="bout_262 bout_263">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_262" type="acteur_19" association="assoc_261">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_262_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_262_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_263" type="cas_26" association="assoc_261">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_263_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_263_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_264" memberEnd="bout_265 bout_266">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_265" type="acteur_20" association="assoc_264">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_265_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_265_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_266" type="cas_34" association="assoc_264">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_266_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_266_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_267" memberEnd="bout_268 bout_269">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_268" type="acteur_21" association="assoc_267">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_268_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_268_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_269" type="cas_29" association="assoc_267">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_269_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_269_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_270" memberEnd="bout_271 bout_272">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_271" type="acteur_22" association="assoc_270">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_271_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_271_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_272" type="cas_53" association="assoc_270">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_272_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_272_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_273" memberEnd="bout_274 bout_275">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_274" type="acteur_23" association="assoc_273">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_274_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_274_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_275" type="cas_31" association="assoc_273">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_275_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_275_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_276" memberEnd="bout_277 bout_278">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_277" type="acteur_23" association="assoc_276">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_277_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_277_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_278" type="cas_57" association="assoc_276">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_278_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_278_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Package" xmi:id="paquet_279" name="Enumerations">
+      <packagedElement xmi:type="uml:Enumeration" xmi:id="enum_280" name="Role">
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_281" name="client"/>
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_282" name="guichetiere"/>
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_283" name="caissiere"/>
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_284" name="agent_collecte"/>
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_285" name="directeur_agence"/>
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_286" name="representant_directeur"/>
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_287" name="direction_generale"/>
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_288" name="comite_credit_agence"/>
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_289" name="comite_credit_general"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Enumeration" xmi:id="enum_290" name="CodeProduit">
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_291" name="EAV"/>
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_292" name="EAT"/>
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_293" name="EAP"/>
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_294" name="CC"/>
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_295" name="CS"/>
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_296" name="CA"/>
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_297" name="CE"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Enumeration" xmi:id="enum_298" name="StatutCompte">
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_299" name="en_attente"/>
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_300" name="transmis_chef"/>
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_301" name="en_attente_paiement"/>
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_302" name="actif"/>
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_303" name="refuse"/>
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_304" name="expire"/>
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_305" name="suspendu"/>
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_306" name="ferme"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Enumeration" xmi:id="enum_307" name="TypeTransaction">
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_308" name="depot"/>
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_309" name="retrait"/>
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_310" name="transfert_envoi"/>
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_311" name="transfert_reception"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Enumeration" xmi:id="enum_312" name="CanalTransaction">
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_313" name="guichet"/>
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_314" name="mobile_money"/>
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_315" name="virement"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Enumeration" xmi:id="enum_316" name="StatutTransaction">
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_317" name="confirme"/>
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_318" name="en_attente_validation"/>
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_319" name="en_attente_fonds"/>
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_320" name="annule"/>
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_321" name="rejete"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Enumeration" xmi:id="enum_322" name="StatutTontine">
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_323" name="en_attente"/>
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_324" name="active"/>
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_325" name="terminee"/>
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_326" name="annulee"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Enumeration" xmi:id="enum_327" name="StatutInvitation">
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_328" name="en_attente"/>
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_329" name="accepte"/>
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_330" name="refuse"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Enumeration" xmi:id="enum_331" name="Frequence">
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_332" name="hebdo"/>
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_333" name="mensuel"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Enumeration" xmi:id="enum_334" name="StatutSync">
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_335" name="en_attente"/>
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_336" name="envoye"/>
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_337" name="confirme"/>
+        <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="lit_338" name="echoue"/>
+      </packagedElement>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Package" xmi:id="paquet_339" name="Classes - Noyau">
+      <packagedElement xmi:type="uml:Class" xmi:id="classe_340" name="Agence">
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_341" name="code" visibility="private" type="type_689"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_342" name="nom" visibility="private" type="type_689"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_343" name="ville" visibility="private" type="type_689"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_344" name="estSiege" visibility="private" type="type_690"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_345" name="latitude" visibility="private" type="type_691"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_346" name="longitude" visibility="private" type="type_691"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="op_347" name="estSiegeSocial" visibility="public"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Class" xmi:id="classe_348" name="Utilisateur">
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_349" name="id" visibility="private" type="type_692"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_350" name="telephone" visibility="private" type="type_689"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_351" name="email" visibility="private" type="type_689"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_352" name="prenom" visibility="private" type="type_689"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_353" name="nom" visibility="private" type="type_689"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_354" name="motDePasse" visibility="private" type="type_689"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_355" name="codePin" visibility="private" type="type_689"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_356" name="actif" visibility="private" type="type_690"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_357" name="lectureSeuleJusqua" visibility="private" type="type_693"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_358" name="motifRestriction" visibility="private" type="type_689"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="op_359" name="nomComplet" visibility="public"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="op_360" name="estBloque" visibility="public"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="op_361" name="enLectureSeule" visibility="public"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Class" xmi:id="classe_362" name="Societaire">
+        <generalization xmi:type="uml:Generalization" xmi:id="gen_372" general="classe_348"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_363" name="numeroSocietaire" visibility="private" type="type_689"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_364" name="niu" visibility="private" type="type_689"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_365" name="partsSociales" visibility="private" type="type_694"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_366" name="dateNaissance" visibility="private" type="type_693"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="op_367" name="qualite" visibility="public"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Class" xmi:id="classe_368" name="Personnel">
+        <generalization xmi:type="uml:Generalization" xmi:id="gen_373" general="classe_348"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_369" name="role" visibility="private" type="type_695"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_370" name="matricule" visibility="private" type="type_689"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="op_371" name="aLaPermission" visibility="public"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Class" xmi:id="classe_374" name="CompteBancaire">
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_375" name="id" visibility="private" type="type_692"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_376" name="numeroCompte" visibility="private" type="type_689"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_377" name="type" visibility="private" type="type_696"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_378" name="solde" visibility="private" type="type_694"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_379" name="statut" visibility="private" type="type_697"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_380" name="montantAPayer" visibility="private" type="type_694"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_381" name="paiementAvant" visibility="private" type="type_693"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_382" name="localisation" visibility="private" type="type_689"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="op_383" name="soldeDisponible" visibility="public"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="op_384" name="estActif" visibility="public"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="op_385" name="peutSupporter" visibility="public"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Class" xmi:id="classe_386" name="DocumentKyc">
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_387" name="id" visibility="private" type="type_692"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_388" name="typeDocument" visibility="private" type="type_689"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_389" name="chemin" visibility="private" type="type_689"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_390" name="verifie" visibility="private" type="type_690"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_391" name="scoreIa" visibility="private" type="type_691"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="op_392" name="estConforme" visibility="public"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Class" xmi:id="classe_393" name="Transaction">
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_394" name="id" visibility="private" type="type_692"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_395" name="reference" visibility="private" type="type_689"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_396" name="type" visibility="private" type="type_698"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_397" name="canal" visibility="private" type="type_699"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_398" name="statut" visibility="private" type="type_700"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_399" name="montant" visibility="private" type="type_694"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_400" name="frais" visibility="private" type="type_694"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_401" name="soldeAvant" visibility="private" type="type_694"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_402" name="soldeApres" visibility="private" type="type_694"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_403" name="operateurMobile" visibility="private" type="type_689"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_404" name="telephoneMobile" visibility="private" type="type_689"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_405" name="referenceExterne" visibility="private" type="type_689"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_406" name="necessiteValidation" visibility="private" type="type_690"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="op_407" name="estCreditrice" visibility="public"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="op_408" name="empreinte" visibility="public"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Class" xmi:id="classe_409" name="CoffreAgence">
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_410" name="agenceCode" visibility="private" type="type_689"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_411" name="solde" visibility="private" type="type_694"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_412" name="seuilAlerte" visibility="private" type="type_694"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="op_413" name="peutServir" visibility="public"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="op_414" name="sousLeSeuil" visibility="public"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Class" xmi:id="classe_415" name="MouvementCoffre">
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_416" name="id" visibility="private" type="type_692"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_417" name="sens" visibility="private" type="type_701"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_418" name="motif" visibility="private" type="type_689"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_419" name="montant" visibility="private" type="type_694"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Class" xmi:id="classe_420" name="DemandeApprovisionnement">
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_421" name="id" visibility="private" type="type_692"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_422" name="agenceCode" visibility="private" type="type_689"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_423" name="montantDemande" visibility="private" type="type_694"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_424" name="statut" visibility="private" type="type_702"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_425" name="sourceAgence" visibility="private" type="type_689"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="op_426" name="traiter" visibility="public"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Class" xmi:id="classe_427" name="SessionCaisse">
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_428" name="id" visibility="private" type="type_692"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_429" name="ouvertePar" visibility="private" type="type_692"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_430" name="fondCaisse" visibility="private" type="type_694"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_431" name="soldeTheorique" visibility="private" type="type_694"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_432" name="soldeReel" visibility="private" type="type_694"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_433" name="statut" visibility="private" type="type_703"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="op_434" name="ecart" visibility="public"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="op_435" name="arreter" visibility="public"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Class" xmi:id="classe_436" name="Credit">
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_437" name="id" visibility="private" type="type_692"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_438" name="reference" visibility="private" type="type_689"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_439" name="capital" visibility="private" type="type_694"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_440" name="taux" visibility="private" type="type_691"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_441" name="dureeMois" visibility="private" type="type_694"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_442" name="statut" visibility="private" type="type_704"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_443" name="scoreIa" visibility="private" type="type_691"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="op_444" name="mensualite" visibility="public"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="op_445" name="resteDu" visibility="public"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Class" xmi:id="classe_446" name="EcheanceCredit">
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_447" name="numero" visibility="private" type="type_694"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_448" name="dateEcheance" visibility="private" type="type_693"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_449" name="capitalDu" visibility="private" type="type_694"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_450" name="interetDu" visibility="private" type="type_694"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_451" name="payeLe" visibility="private" type="type_693"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="op_452" name="estEnRetard" visibility="public"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Class" xmi:id="classe_453" name="VoteComite">
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_454" name="id" visibility="private" type="type_692"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_455" name="sens" visibility="private" type="type_705"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_456" name="motif" visibility="private" type="type_689"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_457" name="voteLe" visibility="private" type="type_693"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Class" xmi:id="classe_458" name="Notification">
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_459" name="id" visibility="private" type="type_692"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_460" name="titre" visibility="private" type="type_689"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_461" name="message" visibility="private" type="type_689"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_462" name="type" visibility="private" type="type_706"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_463" name="lien" visibility="private" type="type_689"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_464" name="cibleId" visibility="private" type="type_692"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_465" name="lu" visibility="private" type="type_690"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="op_466" name="marquerLue" visibility="public"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Class" xmi:id="classe_467" name="JetonPush">
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_468" name="jeton" visibility="private" type="type_689"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_469" name="plateforme" visibility="private" type="type_689"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Class" xmi:id="classe_470" name="OperationSync">
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_471" name="id" visibility="private" type="type_692"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_472" name="agenceCode" visibility="private" type="type_689"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_473" name="typeOperation" visibility="private" type="type_689"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_474" name="charge" visibility="private" type="type_707"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_475" name="statut" visibility="private" type="type_708"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_476" name="tentatives" visibility="private" type="type_694"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="op_477" name="estConfirmee" visibility="public"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Class" xmi:id="classe_478" name="EntreeAudit">
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_479" name="id" visibility="private" type="type_692"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_480" name="action" visibility="private" type="type_689"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_481" name="schemaCible" visibility="private" type="type_689"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_482" name="details" visibility="private" type="type_707"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_483" name="ip" visibility="private" type="type_689"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_484" name="rattache a" memberEnd="bout_485 bout_486">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_485" type="classe_348" association="assoc_484">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_485_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_485_haut" value="*"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_486" type="classe_340" association="assoc_484">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_486_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_486_haut" value="1"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_487" name="detient" memberEnd="bout_488 bout_489">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_488" type="classe_362" association="assoc_487" aggregation="composite">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_488_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_488_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_489" type="classe_374" association="assoc_487">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_489_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_489_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_490" name="justifie par" memberEnd="bout_491 bout_492">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_491" type="classe_374" association="assoc_490" aggregation="composite">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_491_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_491_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_492" type="classe_386" association="assoc_490">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_492_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_492_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_493" name="mouvemente par" memberEnd="bout_494 bout_495">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_494" type="classe_374" association="assoc_493" aggregation="composite">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_494_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_494_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_495" type="classe_393" association="assoc_493">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_495_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_495_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_496" name="destination" memberEnd="bout_497 bout_498">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_497" type="classe_393" association="assoc_496">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_497_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_497_haut" value="*"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_498" type="classe_374" association="assoc_496">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_498_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_498_haut" value="1"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_499" name="detient" memberEnd="bout_500 bout_501">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_500" type="classe_340" association="assoc_499" aggregation="composite">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_500_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_500_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_501" type="classe_409" association="assoc_499">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_501_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_501_haut" value="1"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_502" name="retrace" memberEnd="bout_503 bout_504">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_503" type="classe_409" association="assoc_502" aggregation="composite">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_503_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_503_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_504" type="classe_415" association="assoc_502">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_504_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_504_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_505" name="origine" memberEnd="bout_506 bout_507">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_506" type="classe_415" association="assoc_505">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_506_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_506_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_507" type="classe_393" association="assoc_505">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_507_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_507_haut" value="1"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_508" name="alimente par" memberEnd="bout_509 bout_510">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_509" type="classe_409" association="assoc_508">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_509_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_509_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_510" type="classe_420" association="assoc_508">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_510_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_510_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_511" name="regroupe" memberEnd="bout_512 bout_513">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_512" type="classe_427" association="assoc_511">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_512_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_512_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_513" type="classe_393" association="assoc_511">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_513_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_513_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_514" name="tient" memberEnd="bout_515 bout_516">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_515" type="classe_368" association="assoc_514">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_515_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_515_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_516" type="classe_427" association="assoc_514">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_516_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_516_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_517" name="souscrit" memberEnd="bout_518 bout_519">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_518" type="classe_362" association="assoc_517" aggregation="composite">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_518_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_518_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_519" type="classe_436" association="assoc_517">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_519_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_519_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_520" name="echelonne en" memberEnd="bout_521 bout_522">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_521" type="classe_436" association="assoc_520" aggregation="composite">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_521_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_521_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_522" type="classe_446" association="assoc_520">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_522_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_522_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_523" name="statue par" memberEnd="bout_524 bout_525">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_524" type="classe_436" association="assoc_523" aggregation="composite">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_524_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_524_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_525" type="classe_453" association="assoc_523">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_525_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_525_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_526" name="emet" memberEnd="bout_527 bout_528">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_527" type="classe_368" association="assoc_526">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_527_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_527_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_528" type="classe_453" association="assoc_526">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_528_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_528_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_529" name="recoit" memberEnd="bout_530 bout_531">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_530" type="classe_348" association="assoc_529" aggregation="composite">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_530_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_530_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_531" type="classe_458" association="assoc_529">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_531_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_531_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_532" name="utilise" memberEnd="bout_533 bout_534">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_533" type="classe_348" association="assoc_532" aggregation="composite">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_533_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_533_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_534" type="classe_467" association="assoc_532">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_534_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_534_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_535" name="publie" memberEnd="bout_536 bout_537">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_536" type="classe_393" association="assoc_535">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_536_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_536_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_537" type="classe_470" association="assoc_535">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_537_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_537_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_538" name="journalise" memberEnd="bout_539 bout_540">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_539" type="classe_393" association="assoc_538">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_539_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_539_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_540" type="classe_478" association="assoc_538">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_540_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_540_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Package" xmi:id="paquet_541" name="Classes - Epargne collective">
+      <packagedElement xmi:type="uml:Class" xmi:id="classe_542" name="PlanEpargne">
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_543" name="id" visibility="private" type="type_692"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_544" name="type" visibility="private" type="type_709"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_545" name="solde" visibility="private" type="type_694"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_546" name="montantObjectif" visibility="private" type="type_694"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_547" name="tauxRendement" visibility="private" type="type_691"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_548" name="dureeMois" visibility="private" type="type_694"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_549" name="dateEcheance" visibility="private" type="type_693"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="op_550" name="interetsCourus" visibility="public"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="op_551" name="estEchu" visibility="public"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Class" xmi:id="classe_552" name="Tontine">
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_553" name="id" visibility="private" type="type_692"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_554" name="nom" visibility="private" type="type_689"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_555" name="miseParTour" visibility="private" type="type_694"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_556" name="frequence" visibility="private" type="type_710"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_557" name="nombreMembres" visibility="private" type="type_694"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_558" name="tourActuel" visibility="private" type="type_694"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_559" name="statut" visibility="private" type="type_711"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_560" name="invitationsJusqua" visibility="private" type="type_693"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_561" name="echeanceTour" visibility="private" type="type_693"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_562" name="tauxPenalite" visibility="private" type="type_694"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_563" name="tauxPartMembres" visibility="private" type="type_694"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_564" name="tauxPartAgence" visibility="private" type="type_694"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="op_565" name="cagnotte" visibility="public"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="op_566" name="demarrer" visibility="public"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="op_567" name="cloturerTour" visibility="public"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="op_568" name="beneficiaireDuTour" visibility="public"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Class" xmi:id="classe_569" name="MembreTontine">
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_570" name="id" visibility="private" type="type_692"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_571" name="ordreReception" visibility="private" type="type_694"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_572" name="aRecu" visibility="private" type="type_690"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_573" name="statutInvitation" visibility="private" type="type_712"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_574" name="inviteLe" visibility="private" type="type_693"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_575" name="reponduLe" visibility="private" type="type_693"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="op_576" name="repondre" visibility="public"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="op_577" name="aCotise" visibility="public"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Class" xmi:id="classe_578" name="CotisationTontine">
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_579" name="id" visibility="private" type="type_692"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_580" name="numeroTour" visibility="private" type="type_694"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_581" name="montant" visibility="private" type="type_694"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_582" name="statut" visibility="private" type="type_713"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_583" name="compteDebiteId" visibility="private" type="type_692"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_584" name="referenceDebit" visibility="private" type="type_689"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_585" name="payeLe" visibility="private" type="type_693"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="op_586" name="estAlHeure" visibility="public"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Class" xmi:id="classe_587" name="PenaliteTontine">
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_588" name="id" visibility="private" type="type_692"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_589" name="numeroTour" visibility="private" type="type_694"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_590" name="montant" visibility="private" type="type_694"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_591" name="partMembres" visibility="private" type="type_694"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_592" name="partAgence" visibility="private" type="type_694"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_593" name="preleveLe" visibility="private" type="type_693"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_594" name="repartieLe" visibility="private" type="type_693"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="op_595" name="estRecouvree" visibility="public"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="op_596" name="repartir" visibility="public"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Class" xmi:id="classe_597" name="MessageTontine">
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_598" name="id" visibility="private" type="type_692"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_599" name="auteurId" visibility="private" type="type_692"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_600" name="systeme" visibility="private" type="type_690"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_601" name="texte" visibility="private" type="type_689"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_602" name="createdAt" visibility="private" type="type_693"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Class" xmi:id="classe_603" name="SouscriptionParts">
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_604" name="id" visibility="private" type="type_692"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_605" name="nombreParts" visibility="private" type="type_694"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_606" name="valeurUnitaire" visibility="private" type="type_694"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_607" name="montantTotal" visibility="private" type="type_694"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="op_608" name="ouvreQualiteMembre" visibility="public"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Class" xmi:id="classe_609" name="Dividende">
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_610" name="exercice" visibility="private" type="type_694"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_611" name="montant" visibility="private" type="type_694"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_612" name="verseLe" visibility="private" type="type_693"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Class" xmi:id="classe_613" name="ContributionFonds">
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_614" name="id" visibility="private" type="type_692"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_615" name="montant" visibility="private" type="type_694"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_616" name="verseeLe" visibility="private" type="type_693"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Class" xmi:id="classe_617" name="DemandeFonds">
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_618" name="id" visibility="private" type="type_692"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_619" name="motif" visibility="private" type="type_689"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_620" name="montantDemande" visibility="private" type="type_694"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_621" name="montantAccorde" visibility="private" type="type_694"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_622" name="statut" visibility="private" type="type_702"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="op_623" name="traiter" visibility="public"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Class" xmi:id="classe_624" name="PlanCollecte">
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_625" name="id" visibility="private" type="type_692"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_626" name="montantJournalier" visibility="private" type="type_694"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_627" name="frequence" visibility="private" type="type_710"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_628" name="actif" visibility="private" type="type_690"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Class" xmi:id="classe_629" name="Collecte">
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_630" name="id" visibility="private" type="type_692"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_631" name="dateCollecte" visibility="private" type="type_693"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_632" name="montant" visibility="private" type="type_694"/>
+        <ownedAttribute xmi:type="uml:Property" xmi:id="att_633" name="statut" visibility="private" type="type_714"/>
+        <ownedOperation xmi:type="uml:Operation" xmi:id="op_634" name="valider" visibility="public"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_635" name="souscrit" memberEnd="bout_636 bout_637">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_636" type="classe_362" association="assoc_635" aggregation="composite">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_636_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_636_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_637" type="classe_542" association="assoc_635">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_637_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_637_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_638" name="alimente par" memberEnd="bout_639 bout_640">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_639" type="classe_542" association="assoc_638">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_639_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_639_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_640" type="classe_374" association="assoc_638">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_640_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_640_haut" value="1"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_641" name="cree" memberEnd="bout_642 bout_643">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_642" type="classe_362" association="assoc_641">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_642_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_642_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_643" type="classe_552" association="assoc_641">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_643_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_643_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_644" name="reunit" memberEnd="bout_645 bout_646">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_645" type="classe_552" association="assoc_644" aggregation="composite">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_645_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_645_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_646" type="classe_569" association="assoc_644">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_646_bas" value="2"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_646_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_647" name="participe comme" memberEnd="bout_648 bout_649">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_648" type="classe_362" association="assoc_647">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_648_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_648_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_649" type="classe_569" association="assoc_647">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_649_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_649_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_650" name="percoit" memberEnd="bout_651 bout_652">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_651" type="classe_552" association="assoc_650" aggregation="composite">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_651_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_651_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_652" type="classe_578" association="assoc_650">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_652_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_652_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_653" name="verse" memberEnd="bout_654 bout_655">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_654" type="classe_569" association="assoc_653">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_654_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_654_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_655" type="classe_578" association="assoc_653">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_655_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_655_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_656" name="debite pour" memberEnd="bout_657 bout_658">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_657" type="classe_374" association="assoc_656">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_657_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_657_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_658" type="classe_578" association="assoc_656">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_658_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_658_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_659" name="sanctionne par" memberEnd="bout_660 bout_661">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_660" type="classe_552" association="assoc_659" aggregation="composite">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_660_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_660_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_661" type="classe_587" association="assoc_659">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_661_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_661_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_662" name="supporte" memberEnd="bout_663 bout_664">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_663" type="classe_569" association="assoc_662">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_663_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_663_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_664" type="classe_587" association="assoc_662">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_664_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_664_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_665" name="verse la part agence" memberEnd="bout_666 bout_667">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_666" type="classe_587" association="assoc_665">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_666_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_666_haut" value="*"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_667" type="classe_409" association="assoc_665">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_667_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_667_haut" value="1"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_668" name="porte" memberEnd="bout_669 bout_670">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_669" type="classe_552" association="assoc_668" aggregation="composite">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_669_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_669_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_670" type="classe_597" association="assoc_668">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_670_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_670_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_671" name="souscrit" memberEnd="bout_672 bout_673">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_672" type="classe_362" association="assoc_671" aggregation="composite">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_672_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_672_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_673" type="classe_603" association="assoc_671">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_673_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_673_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_674" name="remunere par" memberEnd="bout_675 bout_676">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_675" type="classe_603" association="assoc_674" aggregation="composite">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_675_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_675_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_676" type="classe_609" association="assoc_674">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_676_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_676_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_677" name="contribue" memberEnd="bout_678 bout_679">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_678" type="classe_362" association="assoc_677" aggregation="composite">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_678_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_678_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_679" type="classe_613" association="assoc_677">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_679_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_679_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_680" name="sollicite" memberEnd="bout_681 bout_682">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_681" type="classe_362" association="assoc_680" aggregation="composite">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_681_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_681_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_682" type="classe_617" association="assoc_680">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_682_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_682_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_683" name="suit" memberEnd="bout_684 bout_685">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_684" type="classe_362" association="assoc_683">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_684_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_684_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_685" type="classe_624" association="assoc_683">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_685_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_685_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Association" xmi:id="assoc_686" name="execute par" memberEnd="bout_687 bout_688">
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_687" type="classe_624" association="assoc_686" aggregation="composite">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_687_bas" value="1"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_687_haut" value="1"/>
+        </ownedEnd>
+        <ownedEnd xmi:type="uml:Property" xmi:id="bout_688" type="classe_629" association="assoc_686">
+          <lowerValue xmi:type="uml:LiteralInteger" xmi:id="bout_688_bas" value="0"/>
+          <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="bout_688_haut" value="*"/>
+        </ownedEnd>
+      </packagedElement>
+    </packagedElement>
+  </uml:Model>
+</xmi:XMI>

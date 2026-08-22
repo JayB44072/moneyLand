@@ -31,7 +31,7 @@ export default function EcranRetraitEpargne() {
       const cible = epargneId ? epargnes.find(e => e.id === epargneId) : epargnes[0];
       setEpargne(cible ?? null);
 
-      const cpts = await obtenirComptes();
+      const cpts = (await obtenirComptes()).filter(c => c.statut === 'actif');
       setComptes(cpts);
       if (cpts.length > 0) setCompteId(cpts[0].id);
       setInit(false);

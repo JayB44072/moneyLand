@@ -9,6 +9,7 @@ import {
 import { configurerNotifications } from '../services/serviceNotifications';
 import { demarrerTempsReel, arreterTempsReel } from '../services/tempsReel';
 import { authApi, type UtilisateurApi } from '../services/api/endpoints';
+import { enregistrerCallbackSessionInvalide } from '../services/api/client';
 
 const CLE_SESSION = '@moneyland_session';
 const CLE_BIO_PROPOSE = '@ml_bio_propose';
@@ -31,17 +32,29 @@ interface ContexteAuth {
 
 const AuthContext = createContext<ContexteAuth | null>(null);
 
+function normaliserDateIso(date?: string): string | undefined {
+  if (!date) return undefined;
+  const s = date.trim();
+  if (!s) return undefined;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+
+  const match = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  if (!match) return s;
+
+  const [, jour, mois, annee] = match;
+  return `${annee}-${mois.padStart(2, '0')}-${jour.padStart(2, '0')}`;
+}
+
 /**
  * Convertit le profil renvoyé par l'API vers la forme utilisée par les écrans.
  * Le prénom est le premier mot du nom complet — l'API stocke prenom/nom
  * séparés mais expose nomComplet.
  */
 function versUtilisateur(api: UtilisateurApi, complement?: Partial<Utilisateur>): Utilisateur {
-  const mots = api.nomComplet.trim().split(/\s+/);
   return {
     id: api.id,
-    prenom: complement?.prenom ?? mots[0] ?? '',
-    nom: complement?.nom ?? mots.slice(1).join(' '),
+    prenom: complement?.prenom ?? api.prenom ?? api.nomComplet.trim().split(/\s+/)[0] ?? '',
+    nom: complement?.nom ?? api.nom ?? api.nomComplet.trim().split(/\s+/).slice(1).join(' '),
     telephone: api.telephone,
     email: api.email ?? undefined,
     numeroSocietaire: api.numeroSocietaire ?? complement?.numeroSocietaire ?? '',
@@ -52,10 +65,17 @@ function versUtilisateur(api: UtilisateurApi, complement?: Partial<Utilisateur>)
     // membre, qui ouvre des droits (dividendes, vote) qu'on ne peut pas tenir.
     qualite: api.qualite ?? complement?.qualite ?? 'usager',
     typeCompte: complement?.typeCompte ?? 'Usager',
-    dateNaissance: complement?.dateNaissance,
+    dateNaissance: api.dateNaissance ?? complement?.dateNaissance,
     soldeTotal: 0,
     agenceCode: api.agenceCode,
+    // Défauts permissifs : un serveur qui ne renseigne pas ces champs ne doit
+    // pas geler l'application d'un sociétaire en règle. La restriction réelle
+    // reste appliquée côté serveur quoi qu'il arrive.
+    actif: api.actif ?? true,
+    enLectureSeule: api.enLectureSeule ?? false,
+    motifRestriction: api.motifRestriction ?? null,
     localisation: complement?.localisation,
+    createdAt: api.createdAt ?? complement?.createdAt,
   };
 }
 
@@ -67,6 +87,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     chargerSession();
+    // Quand le refresh token est rejeté par le serveur, vider la session locale
+    // et rediriger vers l'écran de connexion sans intervention de l'utilisateur.
+    enregistrerCallbackSessionInvalide(async () => {
+      arreterTempsReel();
+      await AsyncStorage.multiRemove([CLE_SESSION, ...CLES_A_EFFACER]);
+      setUtilisateur(null);
+    });
   }, []);
 
   async function chargerSession() {
@@ -143,11 +170,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const inscrire = useCallback(async (donnees: DonneesInscription) => {
+    const dateNaissanceIso = normaliserDateIso(donnees.dateNaissance) ?? donnees.dateNaissance;
     const res = await authApi.inscriptionClient({
       prenom: donnees.prenom,
       nom: donnees.nom,
       telephone: donnees.telephone,
       email: donnees.email?.trim() || undefined,
+      dateNaissance: dateNaissanceIso,
       codePin: donnees.motDePasse,
       agenceCode: donnees.agenceCode,
     });
@@ -160,7 +189,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       prenom: donnees.prenom,
       nom: donnees.nom,
       typeCompte: donnees.typeCompte,
-      dateNaissance: donnees.dateNaissance,
+      dateNaissance: dateNaissanceIso,
     });
     await installerSession(user);
     await proposerBiometrie(donnees.prenom);

@@ -1,9 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, Alert,
-  Platform, Linking, ActivityIndicator, TouchableOpacity, TextInput,
+  Platform, ActivityIndicator, TouchableOpacity,
 } from 'react-native';
-import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useCameraPermissions } from 'expo-camera';
@@ -20,17 +19,26 @@ import ScannerDoc from '../../components/ScannerDoc';
 import ScannerSelfie from '../../components/ScannerSelfie';
 import SaisieTexteDoc from '../../components/SaisieTexteDoc';
 import LocalisationDoc from '../../components/LocalisationDoc';
-import SelecteurOperateur, {
-  logoOperateur, ussdOperateur, instructionsOperateur,
-  type Operateur,
-} from '../../components/SelecteurOperateur';
-import { obtenirComptes } from '../../services/serviceComptes';
+import { ajouterDossierEnAttenteSynchronisation, obtenirComptes } from '../../services/serviceComptes';
 import { comptesApi } from '../../services/api/endpoints';
 import { useAuth } from '../../contexts/AuthContext';
 
 type Etape =
   | 'selection' | 'apercu' | 'signataires' | 'collecte'
-  | 'paiement' | 'ussd' | 'traitement' | 'succes';
+  | 'traitement' | 'succes';
+
+function normaliserDateIso(date?: string): string | undefined {
+  if (!date) return undefined;
+  const s = date.trim();
+  if (!s) return undefined;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+
+  const match = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  if (!match) return s;
+
+  const [, jour, mois, annee] = match;
+  return `${annee}-${mois.padStart(2, '0')}-${jour.padStart(2, '0')}`;
+}
 
 export default function EcranOuvertureCompte() {
   const router = useRouter();
@@ -40,8 +48,6 @@ export default function EcranOuvertureCompte() {
   const [permission, requestPermission] = useCameraPermissions();
   const [typeId, setTypeId] = useState('cheque');
   const [etape, setEtape] = useState<Etape>('selection');
-  const [operateur, setOperateur] = useState<Operateur>('MTN');
-  const [numeroPaiement, setNumeroPaiement] = useState('');
   const [reference, setReference] = useState('');
   const [typesExistants, setTypesExistants] = useState<string[]>([]);
   const [docIndex, setDocIndex] = useState(0);
@@ -50,6 +56,8 @@ export default function EcranOuvertureCompte() {
   // Pièces scannées, en attente d'envoi : le compte doit exister avant de
   // pouvoir leur être rattachées.
   const [pieces, setPieces] = useState<Record<string, string>>({});
+  // Localisation GPS saisie sur la carte (adresse + coordonnées).
+  const [localisation, setLocalisation] = useState('');
 
   useEffect(() => {
     // On ne retient que les dossiers vivants : un compte refusé ou fermé
@@ -79,7 +87,7 @@ export default function EcranOuvertureCompte() {
       selection: 'back', apercu: 'selection',
       signataires: 'apercu',
       collecte: type.aSignataires ? 'signataires' : 'apercu',
-      paiement: 'collecte', ussd: 'paiement', succes: 'back',
+      succes: 'back',
     };
     const dest = retours[etape];
     if (!dest || dest === 'back') { router.back(); return; }
@@ -99,24 +107,6 @@ export default function EcranOuvertureCompte() {
     // Le nombre de signataires détermine les pièces à collecter : on le demande
     // avant d'ouvrir la caméra.
     setEtape(type.aSignataires ? 'signataires' : 'collecte');
-  }
-
-  function formaterTelephone(v: string): string {
-    const c = v.replace(/\D/g, '').slice(0, 9);
-    if (c.length <= 1) return c;
-    if (c.length <= 3) return `${c[0]} ${c.slice(1)}`;
-    if (c.length <= 5) return `${c[0]} ${c.slice(1, 3)} ${c.slice(3)}`;
-    if (c.length <= 7) return `${c[0]} ${c.slice(1, 3)} ${c.slice(3, 5)} ${c.slice(5)}`;
-    return `${c[0]} ${c.slice(1, 3)} ${c.slice(3, 5)} ${c.slice(5, 7)} ${c.slice(7)}`;
-  }
-
-  function validerEtAllerUSSD() {
-    const tel = numeroPaiement.replace(/\D/g, '');
-    if (tel.length !== 9 || !/^[6-9]/.test(tel)) {
-      Alert.alert('Numéro invalide', 'Entrez un numéro Mobile Money valide (ex: 6 77 XX XX XX).');
-      return;
-    }
-    setEtape('ussd');
   }
 
   /**
@@ -155,7 +145,7 @@ export default function EcranOuvertureCompte() {
   // ── Passer au document suivant ─────────────────────────────
   function etapeSuivante() {
     if (docIndex + 1 < etapesCollecte.length) setDocIndex(i => i + 1);
-    else setEtape('paiement');
+    else void finaliserInscription();
   }
 
   // ── Finaliser la demande ───────────────────────────────────
@@ -171,15 +161,17 @@ export default function EcranOuvertureCompte() {
         nom: utilisateur.nom,
         telephone: utilisateur.telephone,
         email: utilisateur.email || undefined,
-        dateNaissance: utilisateur.dateNaissance ?? '',
         typeCompte: type.code,
         versementInitial: totalAPayer,
+        ...(utilisateur.dateNaissance ? { dateNaissance: normaliserDateIso(utilisateur.dateNaissance) ?? utilisateur.dateNaissance } : {}),
         ...(niu.trim() ? { niu: niu.trim() } : {}),
         ...(type.aSignataires ? { nombreSignataires } : {}),
+        ...(localisation.trim() ? { localisation: localisation.trim() } : {}),
       });
 
       if (!res.succes) {
         if (res.horsLigne) {
+          await ajouterDossierEnAttenteSynchronisation(type.code);
           setReference('En file d\'attente — partira au retour du réseau');
           setEtape('succes');
           return;
@@ -213,14 +205,14 @@ export default function EcranOuvertureCompte() {
       setEtape('succes');
     } catch (e) {
       Alert.alert('Erreur', e instanceof Error ? e.message : 'La demande a échoué. Réessayez.');
-      setEtape('paiement');
+      setEtape('collecte');
     }
   }
 
   const titres: Record<Etape, string> = {
     selection: 'Ouvrir un compte', apercu: type.label,
-    signataires: 'Signataires', collecte: 'Documents', paiement: 'Paiement',
-    ussd: 'Composer le code', traitement: 'Traitement', succes: 'Demande envoyée',
+    signataires: 'Signataires', collecte: 'Documents',
+    traitement: 'Traitement', succes: 'Demande envoyée',
   };
 
   return (
@@ -399,11 +391,11 @@ export default function EcranOuvertureCompte() {
               <Text style={s.etapeNumTxt}>{type.etapes.length + 1 + (type.aSignataires ? 1 : 0)}</Text>
             </View>
             <View style={[s.etapeIconeBox, { backgroundColor: '#FFF8E1' }]}>
-              <Ionicons name="phone-portrait-outline" size={18} color="#F57F17" />
+              <Ionicons name="business-outline" size={18} color="#F57F17" />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={s.etapeLabel}>Paiement Mobile Money</Text>
-              <Text style={s.etapeType}>MTN MoMo ou Orange Money · {totalAPayer.toLocaleString('fr-FR')} FCFA</Text>
+              <Text style={s.etapeLabel}>Validation par l'agence</Text>
+              <Text style={s.etapeType}>Vérification au guichet, puis décision du chef d'agence avant règlement</Text>
             </View>
           </View>
 
@@ -499,91 +491,12 @@ export default function EcranOuvertureCompte() {
             />
           )}
           {etapeDoc.type === 'localisation' && (
-            <LocalisationDoc key={`loc-${docIndex}`} onValidate={() => etapeSuivante()} />
+            <LocalisationDoc key={`loc-${docIndex}`} onValidate={(marqueur) => {
+              setLocalisation(`${marqueur.adresse} (${marqueur.lat.toFixed(5)}, ${marqueur.lon.toFixed(5)})`);
+              etapeSuivante();
+            }} />
           )}
         </View>
-      )}
-
-      {/* ── PAIEMENT ── */}
-      {etape === 'paiement' && (
-        <ScrollView style={s.scroll} contentContainerStyle={s.scrollContenu} showsVerticalScrollIndicator={false}>
-          <View style={s.paiementRecap}>
-            <View style={[s.icone, { backgroundColor: type.couleur }]}>
-              <Ionicons name={type.icone as any} size={22} color={type.couleurTexte} />
-            </View>
-            <View style={{ flex: 1, marginLeft: 12 }}>
-              <Text style={s.apercuNom}>{type.label}</Text>
-              <Text style={s.apercuSous}>
-                {type.fraisAdhesion.toLocaleString('fr-FR')} d'adhésion
-                + {type.partSocialeMin.toLocaleString('fr-FR')} de part sociale
-                + {type.fondsTrancheMin.toLocaleString('fr-FR')} de fonds de solidarité
-                {type.soldeMin > 0 && ` + ${type.soldeMin.toLocaleString('fr-FR')} en compte`}
-              </Text>
-            </View>
-            <View style={s.totalBadge}>
-              <Text style={s.totalBadgeLbl}>Total</Text>
-              <Text style={s.totalBadgeVal}>{totalAPayer.toLocaleString('fr-FR')}</Text>
-              <Text style={s.totalBadgeDev}>FCFA</Text>
-            </View>
-          </View>
-
-          <Text style={s.sectionLabel}>Choisissez votre opérateur</Text>
-          <SelecteurOperateur valeur={operateur} onChange={op => { setOperateur(op); setNumeroPaiement(''); }} />
-
-          <Text style={[s.sectionLabel, { marginTop: 16 }]}>
-            Numéro {operateur === 'MTN' ? 'MTN MoMo' : 'Orange Money'}
-          </Text>
-          <View style={s.champTel}>
-            <Ionicons name="phone-portrait-outline" size={18} color={C.primaire} />
-            <TextInput
-              style={s.champTelInput}
-              value={numeroPaiement}
-              onChangeText={v => setNumeroPaiement(formaterTelephone(v))}
-              placeholder="6 XX XX XX XX"
-              placeholderTextColor={C.texteFaible}
-              keyboardType="phone-pad"
-            />
-          </View>
-
-          <View style={s.infoBox}>
-            <Ionicons name="information-circle-outline" size={14} color={C.primaire} />
-            <Text style={s.infoTxt}>
-              Vous recevrez un code USSD à composer pour effectuer le paiement de{' '}
-              <Text style={{ fontWeight: '800' }}>{totalAPayer.toLocaleString('fr-FR')} FCFA</Text>.
-            </Text>
-          </View>
-          <BoutonPrincipal titre="Valider et obtenir le code de paiement" onPress={validerEtAllerUSSD} style={{ marginTop: 12 }} />
-        </ScrollView>
-      )}
-
-      {/* ── USSD ── */}
-      {etape === 'ussd' && (
-        <ScrollView style={s.scroll} contentContainerStyle={s.scrollContenu} showsVerticalScrollIndicator={false}>
-          <View style={s.paiementRecap}>
-            <Image source={logoOperateur(operateur)} style={s.opLogo} contentFit="contain" />
-            <View style={{ flex: 1, marginLeft: 12 }}>
-              <Text style={s.apercuNom}>{operateur === 'MTN' ? 'MTN Mobile Money' : 'Orange Money'}</Text>
-              <Text style={s.apercuSous}>
-                Montant :{' '}
-                <Text style={{ fontWeight: '800', color: C.primaire }}>{totalAPayer.toLocaleString('fr-FR')} FCFA</Text>
-              </Text>
-            </View>
-          </View>
-
-          <Text style={s.sectionLabel}>Composez ce code USSD</Text>
-          <View style={s.ussdBox}>
-            <View style={s.ussdRangee}>
-              <Text style={s.ussdCode}>{ussdOperateur(operateur)}</Text>
-            </View>
-            <Text style={s.ussdInstr}>{instructionsOperateur(operateur)}</Text>
-          </View>
-
-          <View style={s.infoBox}>
-            <Ionicons name="information-circle-outline" size={14} color={C.primaire} />
-            <Text style={s.infoTxt}>Effectuez le paiement via votre téléphone, puis appuyez sur "J'ai payé".</Text>
-          </View>
-          <BoutonPrincipal titre="J'ai effectué le paiement" onPress={finaliserInscription} style={{ marginTop: 12 }} />
-        </ScrollView>
       )}
 
       {/* ── TRAITEMENT ── */}
@@ -591,7 +504,7 @@ export default function EcranOuvertureCompte() {
         <View style={s.centre}>
           <ActivityIndicator size="large" color={C.primaire} />
           <Text style={s.traitementTxt}>Traitement en cours…</Text>
-          <Text style={s.traitementSous}>Veuillez confirmer la notification Mobile Money</Text>
+          <Text style={s.traitementSous}>Votre dossier est transmis à votre agence</Text>
         </View>
       )}
 
@@ -605,17 +518,17 @@ export default function EcranOuvertureCompte() {
           <Text style={s.succesDesc}>
             Votre demande de <Text style={{ fontWeight: '700' }}>{type.label}</Text> est
             au guichet de votre agence. La guichetière vérifie vos pièces, puis le chef
-            d'agence valide : vous serez notifié à chaque étape.
+            d'agence valide. Vous recevrez une notification pour régler les frais seulement
+            après cette validation.
           </Text>
 
           <RecapFinancier
             lignes={[
-              { label: 'Versé', montant: totalAPayer, couleur: C.primaire },
-              { label: 'Frais d\'adhésion', montant: -type.fraisAdhesion, couleur: '#E53935' },
-              { label: 'Souscription en part sociale', montant: -type.partSocialeMin, couleur: '#E53935' },
-              { label: 'Fonds de solidarité', montant: -type.fondsTrancheMin, couleur: '#E53935' },
+              { label: 'Frais d\'adhésion', montant: type.fraisAdhesion },
+              { label: 'Souscription en part sociale', montant: type.partSocialeMin },
+              { label: 'Fonds de solidarité', montant: type.fondsTrancheMin },
             ]}
-            total={{ label: 'Solde à l\'activation', montant: type.soldeMin }}
+            total={{ label: 'À régler après validation', montant: totalAPayer }}
           />
 
           <View style={s.refBox}>
